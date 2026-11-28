@@ -63,6 +63,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .stars{font-family:var(--f-num);color:var(--accent);letter-spacing:3px;font-size:18px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid var(--line);vertical-align:-1px}
 .fmsg{margin:0;font-size:15px}
+.mc{width:100%;max-width:480px;height:auto;align-self:center;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .tk{width:100%;max-width:360px;height:auto;align-self:center;border:1px solid var(--line);border-radius:6px;background:#fff}
 </style>
 
@@ -98,6 +99,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div id="fres" hidden>
       <div class="pickhead"><span class="tags" id="fhead"></span><span class="stars" id="fstars" aria-label="운세 점수"></span></div>
       <p class="fmsg" id="fmsg"></p>
+      <div class="why" id="fcats"></div>
       <div class="why" id="fwhy"></div>
       <div class="balls pop" id="fballs"></div>
       <p class="note">테두리가 있는 번호가 행운 번호이고, 나머지는 당첨번호 분석으로 채웠습니다. 운세는 재미용이며 당첨 확률과 관계없습니다. 생년월일은 이 기기의 브라우저에만 저장됩니다.</p>
@@ -127,10 +129,24 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <p class="note" id="fltNote"></p>
   </section>
 
+
+  <section class="card" aria-labelledby="h-mc">
+    <h2 id="h-mc">5게임 한 장 만들기</h2>
+    <p class="hint">A는 클로드 픽, B는 오늘의 운세, C~E는 추첨기가 뽑습니다. 생년월일을 넣지 않았다면 B도 추첨기 번호로 채웁니다. 추첨기는 위 &quot;번호 추천받기&quot;의 분석 방식과 패턴 필터를 따릅니다.</p>
+    <canvas id="mc" class="mc" width="720" height="600" aria-label="로또 추첨기 애니메이션"></canvas>
+    <div class="row">
+      <button type="button" class="btn primary" id="mgo">추첨기 돌리기</button>
+      <button type="button" class="btn" id="mskip" hidden>건너뛰기</button>
+      <span class="hint" id="mstat" role="status"></span>
+    </div>
+    <div id="mres"></div>
+  </section>
+
   <section class="card" aria-labelledby="h-tk">
     <h2 id="h-tk">내 로또 용지</h2>
     <div class="seg" id="tksrc" role="group" aria-label="용지에 넣을 번호">
-      <button type="button" data-k="cur" aria-pressed="true">뽑은 번호</button>
+      <button type="button" data-k="combo" aria-pressed="true">한 장 조합</button>
+      <button type="button" data-k="cur" aria-pressed="false">뽑은 번호</button>
       <button type="button" data-k="pick" aria-pressed="false">클로드 픽</button>
       <button type="button" data-k="fort" aria-pressed="false">운세 번호</button>
     </div>
@@ -236,16 +252,19 @@ function ok(c){
   const ld={};c.forEach(x=>ld[x%10]=(ld[x%10]||0)+1); if(Math.max(...Object.values(ld))>2)return false;
   return !won.has(c.join('-'));
 }
-let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null;
-function generate(){
-  const w=weights(strat), want=+$('cnt').value, useF=$('flt').checked, got=[], keys=new Set();
+let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null, recCur=[];
+function makeGames(want){
+  const w=weights(strat), useF=$('flt').checked, got=[], keys=new Set();
   let tries=0;
   while(got.length<want&&tries++<20000){
     const c=draw(w), k=c.join('-');
     if(keys.has(k)||(useF&&!ok(c)))continue;
     keys.add(k);got.push(c);
   }
-  cur=got;
+  return got;
+}
+function generate(){
+  const got=cur=makeGames(+$('cnt').value);
   $('games').innerHTML=got.map((c,i)=>{
     const s=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
     return `<div class="game"><div class="gl"><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
@@ -347,14 +366,30 @@ function fortuneGame(lucky,seed){
   }
   return best||any;
 }
+const SIJIN=[['자시','밤 11시~1시'],['축시','새벽 1~3시'],['인시','새벽 3~5시'],['묘시','아침 5~7시'],['진시','아침 7~9시'],['사시','오전 9~11시'],['오시','낮 11시~1시'],['미시','오후 1~3시'],['신시','오후 3~5시'],['유시','저녁 5~7시'],['술시','저녁 7~9시'],['해시','밤 9~11시']];
+const DIRS=['동쪽','서쪽','남쪽','북쪽','동남쪽','동북쪽','서남쪽','서북쪽'];
+const TRAIT={'원숭이':'재치와 순발력이 빛나는 띠','닭':'꼼꼼함이 힘이 되는 띠','개':'의리가 복이 되는 띠','돼지':'넉넉한 마음이 재물을 부르는 띠','쥐':'기회를 빨리 잡는 띠','소':'꾸준함이 결실을 맺는 띠','호랑이':'추진력이 큰 띠','토끼':'온화함이 인연을 부르는 띠','용':'기운이 큰 띠','뱀':'직감이 날카로운 띠','말':'활동성이 큰 띠','양':'따뜻함이 사람을 모으는 띠'};
+const CATN=['재물운','애정운','건강운','직장운'];
+const CATM=[
+  ['돈 나갈 일을 조심하세요. 작은 지출부터 점검해 보세요.','수입과 지출이 비슷한 날입니다.','뜻밖의 용돈이나 좋은 거래를 기대해 볼 만합니다.'],
+  ['말 한마디를 조심하면 편안한 날입니다.','평소처럼 지내면 무난한 하루입니다.','반가운 연락이나 만남이 있을 수 있습니다.'],
+  ['무리하지 말고 일찍 쉬세요.','컨디션은 평소 수준입니다. 물을 자주 드세요.','몸이 가볍고 기운이 좋은 날입니다.'],
+  ['실수를 줄이려면 한 번 더 확인하세요.','맡은 일을 차분히 하면 무난합니다.','성과를 인정받기 좋은 날입니다.']];
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function fortune(bd){
   const [y,m,d]=bd.split('-').map(Number), today=todayKST(), td=+today.slice(8);
   const seed=hstr(bd+'|'+today), r=rng(seed);
+  const animal=animalOf(y,m,d), ai=ANIMALS.indexOf(animal);
   const score=1+Math.floor(r()*5), cnt=score>=5?3:score>=3?2:1;
-  const lucky=[((d+td-1)%45)+1];
-  while(lucky.length<cnt){const n=1+Math.floor(r()*45);if(!lucky.includes(n))lucky.push(n)}
-  const msgs=MSG[score], msg=msgs[Math.floor(r()*msgs.length)], color=COLORS[Math.floor(r()*COLORS.length)];
-  return {today,animal:animalOf(y,m,d),sign:signOf(m,d),score,lucky:lucky.sort((a,b)=>a-b),msg,color,game:fortuneGame(lucky,seed)};
+  const msgs=MSG[score], msg=msgs[Math.floor(r()*msgs.length)];
+  const cats=CATN.map((nm,i)=>{const sc=Math.min(5,Math.max(1,score+Math.floor(r()*3)-1));return {nm,sc,t:CATM[i][sc<=2?0:sc===3?1:2]}});
+  const color=COLORS[Math.floor(r()*COLORS.length)], time=SIJIN[Math.floor(r()*12)], dir=DIRS[Math.floor(r()*8)];
+  const lucky=[],why=[];
+  const add=(n,t)=>{if(lucky.includes(n))return false;lucky.push(n);why.push([n,t]);return true};
+  add(((d+td-1)%45)+1,'생일 '+d+'일 + 오늘 '+td+'일');
+  if(cnt>=2){let n=((ai*3+td*2+m)%45)+1,k=0;while(!add(n,animal+'띠 기운 + 오늘 날짜')&&k++<45)n=n%45+1}
+  while(lucky.length<cnt){add(1+Math.floor(r()*45),'오늘의 직감')}
+  return {today,animal,sign:signOf(m,d),score,lucky:[...lucky].sort((a,b)=>a-b),why,msg,cats,color,time,dir,trait:TRAIT[animal],game:fortuneGame(lucky,seed)};
 }
 function validBd(v){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
@@ -366,10 +401,15 @@ function showFortune(bd){
   fortCur=f.game;renderTicket();
   $('fres').hidden=false;$('fclr').hidden=false;
   $('fhead').textContent=f.today+' · '+f.animal+'띠 · '+f.sign;
-  $('fstars').textContent='★'.repeat(f.score)+'☆'.repeat(5-f.score);
+  $('fstars').textContent=stars(f.score);
   $('fstars').setAttribute('aria-label','운세 '+f.score+'점(5점 만점)');
   $('fmsg').textContent=f.msg;
-  $('fwhy').innerHTML='<b>행운 번호</b><span>'+f.lucky.join(', ')+' (운세 '+f.score+'점이라 '+f.lucky.length+'개)</span><b>행운 색</b><span><i class="sw" style="background:'+f.color[1]+'"></i>'+f.color[0]+'</span>';
+  $('fcats').innerHTML=f.cats.map(c=>'<b>'+c.nm+'</b><span>'+stars(c.sc)+' '+c.t+'</span>').join('')
+    +'<b>'+f.animal+'띠</b><span>'+f.trait+'</span>'
+    +'<b>행운 시간</b><span>'+f.time[0]+' ('+f.time[1]+')</span>'
+    +'<b>행운 방향</b><span>'+f.dir+'</span>'
+    +'<b>행운 색</b><span><i class="sw" style="background:'+f.color[1]+'"></i>'+f.color[0]+'</span>';
+  $('fwhy').innerHTML='<b>행운 번호</b><span>운세 '+f.score+'점이라 '+f.lucky.length+'개</span>'+f.why.map(w=>'<b>'+w[0]+'</b><span>'+w[1]+'</span>').join('');
   $('fballs').innerHTML=f.game.map(n=>'<span class="ball '+cls(n)+(f.lucky.includes(n)?' lucky':'')+'">'+n+'</span>').join('');
 }
 function initFortune(){
@@ -391,11 +431,128 @@ function initFortune(){
   };
 }
 
+// ---- 추첨기 ----
+const MW=720,MH=600,MCX=360,MCY=230,MR=200,BR=21;
+const MC={balls:[],run:false,skip:false,raf:0};
+const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const mcCol=n=>cssv({y:'--ball-y',b:'--ball-b',r:'--ball-r',g:'--ball-g',n:'--ball-n'}[cls(n)])||'#888';
+const slotX=k=>120+k*96, SLOTY=530;
+function mcInit(){
+  MC.balls=[];
+  for(let n=1;n<=45;n++){const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*(MR-BR-10);
+    MC.balls.push({n,x:MCX+Math.cos(a)*rr,y:MCY+Math.sin(a)*rr,vx:0,vy:0,out:null});}
+}
+function mcStep(dt,spin){
+  const B=MC.balls;
+  for(const b of B){
+    if(b.out)continue;
+    b.vy+=900*dt;
+    if(spin){
+      const dx=b.x-MCX,dy=b.y-MCY,d=Math.hypot(dx,dy)||1;
+      b.vx+=(-dy/d)*800*dt;b.vy+=(dx/d)*800*dt;
+      if(b.y>MCY+30)b.vy-=1800*dt*Math.random();
+    }
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    const dx=b.x-MCX,dy=b.y-MCY,d=Math.hypot(dx,dy);
+    if(d>MR-BR){
+      const nx=dx/d,ny=dy/d;b.x=MCX+nx*(MR-BR);b.y=MCY+ny*(MR-BR);
+      const vn=b.vx*nx+b.vy*ny;
+      if(vn>0){b.vx-=1.8*vn*nx;b.vy-=1.8*vn*ny;b.vx*=.97;b.vy*=.97}
+    }
+    const sp=Math.hypot(b.vx,b.vy);if(sp>1000){b.vx*=1000/sp;b.vy*=1000/sp}
+  }
+  for(let i=0;i<B.length;i++){
+    const a=B[i];if(a.out)continue;
+    for(let j=i+1;j<B.length;j++){
+      const c=B[j];if(c.out)continue;
+      const dx=c.x-a.x,dy=c.y-a.y,d2=dx*dx+dy*dy,mn=2*BR;
+      if(d2<mn*mn&&d2>.01){
+        const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=(mn-d)/2;
+        a.x-=nx*ov;a.y-=ny*ov;c.x+=nx*ov;c.y+=ny*ov;
+        const rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;
+        if(rv<0){const j2=-rv*.9;a.vx-=j2*nx;a.vy-=j2*ny;c.vx+=j2*nx;c.vy+=j2*ny}
+      }
+    }
+  }
+}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function outPos(b){
+  const o=b.out,ex=MCX,ey=MCY+MR+18,tx=slotX(o.k),ty=SLOTY;
+  if(o.t<.3){const e=ease(o.t/.3);return [o.sx+(ex-o.sx)*e,o.sy+(ey-o.sy)*e,BR+3*e]}
+  if(o.t<.75){const e=ease((o.t-.3)/.45);return [ex+(tx-ex)*e,ey+(ty-ey)*e,BR+3+6*e]}
+  return [tx,ty,BR+9];
+}
+function mcBall(x,n,px,py,r){
+  x.beginPath();x.arc(px,py,r,0,6.283);x.fillStyle=mcCol(n);x.fill();
+  x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.55)';x.stroke();
+  x.fillStyle=cls(n)==='y'?'#2a2200':'#fff';x.font='600 '+Math.round(r*.9)+'px "IBM Plex Mono",ui-monospace,monospace';
+  x.textAlign='center';x.textBaseline='middle';x.fillText(n,px,py+1);
+}
+function mcDraw(){
+  const cv=$('mc'),x=cv.getContext('2d'),line=cssv('--line')||'#ccc',surf=cssv('--surface')||'#fff';
+  x.clearRect(0,0,MW,MH);
+  x.fillStyle=line;x.fillRect(MCX-30,MCY+MR-6,60,36);
+  x.beginPath();x.arc(MCX,MCY,MR,0,6.283);x.fillStyle=surf;x.fill();x.lineWidth=8;x.strokeStyle=line;x.stroke();
+  x.lineWidth=3;x.strokeStyle=line;x.beginPath();
+  if(x.roundRect)x.roundRect(40,480,640,100,14);else x.rect(40,480,640,100);x.stroke();
+  for(let k=0;k<6;k++){x.beginPath();x.arc(slotX(k),SLOTY,BR+9,0,6.283);x.setLineDash([4,5]);x.stroke();x.setLineDash([])}
+  for(const b of MC.balls){
+    if(b.out){const [px,py,r]=outPos(b);mcBall(x,b.n,px,py,r)}
+    else mcBall(x,b.n,b.x,b.y,BR);
+  }
+}
+function mcReturn(){for(const b of MC.balls){if(b.out){b.out=null;b.x=MCX+(Math.random()-.5)*120;b.y=MCY-100+Math.random()*40;b.vx=(Math.random()-.5)*300;b.vy=0}}}
+function mcRun(games){
+  return new Promise(res=>{
+    MC.run=true;MC.skip=false;
+    let gi=0,k=0,ph='spin',t=0,last=performance.now();
+    const stat=$('mstat'),say=()=>{stat.textContent='CDE'[gi]+'게임 추첨 중… '+k+'/6'};
+    say();
+    const done=()=>{MC.run=false;cancelAnimationFrame(MC.raf);mcReturn();for(let i=0;i<60;i++)mcStep(1/60,false);mcDraw();res()};
+    const tick=now=>{
+      if(MC.skip)return done();
+      const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
+      mcStep(dt,ph!=='hold');
+      for(const b of MC.balls)if(b.out)b.out.t+=dt;
+      if(ph==='spin'&&t>1.1){ph='pick';t=0}
+      else if(ph==='pick'){
+        if(k<6){if(t>=.5){const b=MC.balls[games[gi][k]-1];b.out={t:0,sx:b.x,sy:b.y,k};k++;t=0;say()}}
+        else if(t>1){ph='hold';t=0}
+      }else if(ph==='hold'&&t>.9){
+        gi++;if(gi>=games.length)return done();
+        mcReturn();k=0;ph='spin';t=0;say();
+      }
+      mcDraw();MC.raf=requestAnimationFrame(tick);
+    };
+    mcReturn();MC.raf=requestAnimationFrame(tick);
+  });
+}
+function renderMres(){
+  $('mres').innerHTML=recCur.slice(0,3).map((c,i)=>`<div class="game"><div class="gl"><span class="lbl">${'CDE'[i]}</span><div class="balls">${balls(c)}</div></div></div>`).join('');
+}
+function initMachine(){
+  mcInit();for(let i=0;i<240;i++)mcStep(1/60,false);mcDraw();
+  $('mskip').onclick=()=>{MC.skip=true};
+  $('mgo').onclick=async()=>{
+    if(MC.run)return;
+    const gs=makeGames(4);
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      $('mgo').disabled=true;$('mskip').hidden=false;
+      await mcRun(gs.slice(0,3));
+      $('mskip').hidden=true;$('mgo').disabled=false;
+    }
+    recCur=gs;renderMres();renderTicket();
+    $('mstat').textContent='추첨 완료. 아래 용지에 찍혔습니다.';
+  };
+}
+
 // ---- 로또 용지 ----
-const TK={img:null,src:'cur',n:0};
+const TK={img:null,src:'combo',n:0};
 const tkReady=new Promise(res=>{const i=new Image();i.onload=()=>{TK.img=i;res()};i.onerror=res;i.src='ticket.png'});
 const TKHINT={cur:'위에서 뽑은 번호(최대 5게임)가 A~E에 찍힙니다.',pick:'이번 주 클로드 픽 1게임이 A에 찍힙니다.',fort:'오늘의 운세 번호 1게임이 A에 찍힙니다. 운세 보기를 먼저 눌러 주세요.'};
-function tkGames(){return TK.src==='pick'?(pickCur?[pickCur]:[]):TK.src==='fort'?(fortCur?[fortCur]:[]):cur}
+function comboGames(){return [pickCur,fortCur||recCur[3]||null,recCur[0],recCur[1],recCur[2]].filter(Boolean)}
+function comboHint(){return 'A 클로드 픽 · B '+(fortCur?'오늘의 운세':'추첨기 번호(생년월일 미입력)')+' · C~E 추첨기'+(recCur.length?'':' (추첨기를 돌려 주세요)')}
+function tkGames(){return TK.src==='combo'?comboGames():TK.src==='pick'?(pickCur?[pickCur]:[]):TK.src==='fort'?(fortCur?[fortCur]:[]):cur}
 const wd=['일','월','화','수','목','금','토'];
 const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' ('+wd[d.getUTCDay()]+')';
 async function renderTicket(){
@@ -437,7 +594,7 @@ async function renderTicket(){
   const amt='W '+(games.length*1000).toLocaleString('en-US');
   x.font='700 24px '+F;x.textAlign='right';x.fillText(amt,436,549);x.textAlign='left';
   fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),53,574,376,'500 19px '+F);
-  $('tkhint').textContent=games.length?TKHINT[TK.src]:(TK.src==='cur'?'먼저 "번호 뽑기"를 눌러 주세요.':TKHINT[TK.src]);
+  $('tkhint').textContent=TK.src==='combo'?comboHint():games.length?TKHINT[TK.src]:(TK.src==='cur'?'먼저 "번호 뽑기"를 눌러 주세요.':TKHINT[TK.src]);
 }
 function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
 $('tksrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TK.src=b.dataset.k;
@@ -456,7 +613,7 @@ $('tkshare').onclick=async()=>{
     else tkToast('이 기기는 공유를 지원하지 않습니다. 이미지 저장을 이용해 주세요.');
   }catch(e){}
 };
-setup();renderPick();initFortune();renderTicket();
+setup();renderPick();recCur=makeGames(4);renderMres();initMachine();initFortune();renderTicket();
 });
 </script>
 
