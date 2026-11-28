@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>로또 번호 분석 추첨기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 레이아웃: 한 칼럼(최대 720px). 최신 회차 → 추천 번호 → 분석표 → 안내 */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --fg:#17202a; --muted:#5f6b78; --line:#dde2e8;
+  --accent:#1f6f8b; --accent-fg:#ffffff;
+  --ball-y:#f5c518; --ball-b:#2f80d1; --ball-r:#e04b43; --ball-g:#7b8590; --ball-n:#2fa564;
+  --f-body:"Noto Sans KR",system-ui,sans-serif; --f-num:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --surface:#1b222a; --fg:#e8edf2; --muted:#9aa6b3; --line:#2b343e;
+  --accent:#58b4d1; --accent-fg:#0d1a20; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --surface:#1b222a; --fg:#e8edf2; --muted:#9aa6b3; --line:#2b343e;
+  --accent:#58b4d1; --accent-fg:#0d1a20; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:720px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.balls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ball{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-num);font-weight:600;font-size:16px;color:#fff;flex:none}
+.ball.sm{width:32px;height:32px;font-size:14px}
+.ball.y{background:var(--ball-y);color:#2a2200}.ball.b{background:var(--ball-b)}.ball.r{background:var(--ball-r)}.ball.g{background:var(--ball-g)}.ball.n{background:var(--ball-n)}
+.plus{color:var(--muted);font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn,select,input[type=date]{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700;padding-inline:20px}
+:is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.game{display:flex;flex-direction:column;gap:6px;padding-block:10px;border-top:1px solid var(--line)}
+.game:first-child{border-top:0;padding-top:0}
+.tags{font-size:12px;color:var(--muted);font-family:var(--f-num)}
+.lbl{font-family:var(--f-num);color:var(--muted);font-size:12px;width:20px}
+.gl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.pop .ball{animation:pop .35s both}.pop .ball:nth-child(2){animation-delay:.04s}.pop .ball:nth-child(3){animation-delay:.08s}.pop .ball:nth-child(4){animation-delay:.12s}.pop .ball:nth-child(5){animation-delay:.16s}.pop .ball:nth-child(6){animation-delay:.2s}}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.tile{border:1px solid var(--line);border-radius:6px;text-align:center;padding:5px 0;font-family:var(--f-num);line-height:1.25;min-width:0}
+.tile b{display:block;font-size:14px}.tile span{font-size:11px;color:var(--muted)}
+.tile.top{outline:2px solid var(--accent);outline-offset:-1px}
+.facts{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+.note{font-size:12.5px;color:var(--muted)}
+.toast{font-size:13px;color:var(--accent);min-height:1.2em}
+.pickcard{border-color:var(--accent);border-width:2px}
+.pickcard .balls{gap:8px}
+.pickcard .ball{width:46px;height:46px;font-size:19px}
+.why{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px;color:var(--muted)}
+.why b{font-family:var(--f-num);color:var(--fg);text-align:right}
+.pickhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ball.lucky{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+.stars{font-family:var(--f-num);color:var(--accent);letter-spacing:3px;font-size:18px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid var(--line);vertical-align:-1px}
+.fmsg{margin:0;font-size:15px}
+.tk{width:100%;max-width:360px;height:auto;align-self:center;border:1px solid var(--line);border-radius:6px;background:#fff}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <h1>로또 번호 분석 추첨기</h1>
+    <p class="sub" id="meta"></p>
+  </header>
+
+  <section class="card" aria-labelledby="h-last">
+    <h2 id="h-last">최근 당첨번호</h2>
+    <div class="gl"><span id="lastLabel" class="tags"></span><div class="balls" id="lastBalls"></div></div>
+  </section>
+
+  <section class="card pickcard" aria-labelledby="h-cpick">
+    <div class="pickhead"><h2 id="h-cpick">이번 주 클로드 픽</h2><span class="tags" id="pickRound"></span></div>
+    <div class="balls pop" id="pickBalls"></div>
+    <p class="hint" id="pickSay"></p>
+    <div class="why" id="pickWhy"></div>
+    <p class="note">이 번호는 회차마다 고정되어 새로고침해도 바뀌지 않습니다. 확신은 재미용이고, 당첨 확률은 다른 조합과 똑같이 8,145,060분의 1입니다.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-fort">
+    <h2 id="h-fort">오늘의 운세 번호</h2>
+    <div class="row">
+      <label for="bd" class="hint">생년월일</label>
+      <input type="date" id="bd" min="1900-01-01" value="1990-01-01">
+      <button type="button" class="btn primary" id="fgo">운세 보기</button>
+      <button type="button" class="btn" id="fclr" hidden>지우기</button>
+    </div>
+    <p class="hint" id="fhint">생년월일과 오늘 날짜로 운세를 만듭니다. 운세 점수가 높을수록 행운 번호가 더 많이 들어갑니다.</p>
+    <div id="fres" hidden>
+      <div class="pickhead"><span class="tags" id="fhead"></span><span class="stars" id="fstars" aria-label="운세 점수"></span></div>
+      <p class="fmsg" id="fmsg"></p>
+      <div class="why" id="fwhy"></div>
+      <div class="balls pop" id="fballs"></div>
+      <p class="note">테두리가 있는 번호가 행운 번호이고, 나머지는 당첨번호 분석으로 채웠습니다. 운세는 재미용이며 당첨 확률과 관계없습니다. 생년월일은 이 기기의 브라우저에만 저장됩니다.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-pick">
+    <h2 id="h-pick">번호 추천받기</h2>
+    <div class="seg" id="strat" role="group" aria-label="분석 방식">
+      <button type="button" data-s="balanced" aria-pressed="true">균형형</button>
+      <button type="button" data-s="hot" aria-pressed="false">자주 나온 번호</button>
+      <button type="button" data-s="cold" aria-pressed="false">오래 안 나온 번호</button>
+      <button type="button" data-s="random" aria-pressed="false">순수 랜덤</button>
+    </div>
+    <p class="hint" id="stratHint"></p>
+    <div class="row">
+      <label for="cnt" class="hint">게임 수</label>
+      <select id="cnt"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
+      <label class="chk" for="flt"><input type="checkbox" id="flt" checked> 과거 패턴 필터 적용</label>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary" id="go">번호 뽑기</button>
+      <button type="button" class="btn" id="copy">복사</button>
+      <span class="toast" id="toast" role="status"></span>
+    </div>
+    <div id="games"></div>
+    <p class="note" id="fltNote"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-tk">
+    <h2 id="h-tk">내 로또 용지</h2>
+    <div class="seg" id="tksrc" role="group" aria-label="용지에 넣을 번호">
+      <button type="button" data-k="cur" aria-pressed="true">뽑은 번호</button>
+      <button type="button" data-k="pick" aria-pressed="false">클로드 픽</button>
+      <button type="button" data-k="fort" aria-pressed="false">운세 번호</button>
+    </div>
+    <p class="hint" id="tkhint"></p>
+    <canvas id="tk" class="tk" aria-label="로또 용지 미리보기"></canvas>
+    <div class="row">
+      <button type="button" class="btn primary" id="tksave">이미지 저장</button>
+      <button type="button" class="btn" id="tkshare">공유</button>
+      <span class="toast" id="tktoast" role="status"></span>
+    </div>
+    <p class="note">재미로 만든 그림이며 실제 복권이 아닙니다. 용지의 코드 숫자는 장식용입니다.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-stat">
+    <h2 id="h-stat">번호별 분석</h2>
+    <div class="seg" id="tabs" role="group" aria-label="분석 항목">
+      <button type="button" data-t="all" aria-pressed="true">전체 출현</button>
+      <button type="button" data-t="recent" aria-pressed="false">최근 50회</button>
+      <button type="button" data-t="gap" aria-pressed="false">미출현 기간</button>
+    </div>
+    <p class="hint" id="tabHint"></p>
+    <div class="grid" id="grid"></div>
+    <ul class="facts" id="facts"></ul>
+  </section>
+
+  <p class="note">로또 6/45는 매 회차 모든 조합의 당첨 확률이 8,145,060분의 1로 같습니다. 과거 기록은 다음 추첨에 영향을 주지 않으므로, 이 페이지의 추천은 재미로만 사용하세요. 데이터 출처: 동행복권 공개 당첨결과(smok95/lotto).</p>
+</div>
+
+<script>
+const EMBS="-:@DHK3,08<CM%.368>BA1>ABKM%3;@KLM&12=>KME%,3<=KM+6<EHJ,%'34GJ1,<ADLO)$*GHLM1%.8<JPO9:<HIM=%)/BDK2&'3ABH0)*;HIKD&',4CH$&/06CF@)AIJKN=-157:AL)/45BC8'()+4J<(045DMO*+>@GN)%'8=NO3'(*57<B$7=?HN>,5:<FH$$(0EJK.+47FGO'*,5:?FC)16<EO.'*CDKL,,=FHKM%%&.=HNJ$-:=?KB*>ADFHM349AHNG)*028N+*056<=)07:FINE4568:C$)BFIJO$&.8AIPJ$-7>DF4+02:BIJ14=BGP>)-5=HI&'*36DKA%-/29O$%&.3=OF%'237@$*+1CDJM$+8>GJH48BHKO*-1ABDH6*-3<@O)-;<DKO$)@GJLP0%+<GJM.126AIN+&+2>@F8&7:GIK(1258=GJ'<DGKNJ%&*49;P&*-2GID-/23=JI(+126JF(69<?N=(,/3@L8%'.4=>$&/5CKNI)245FK:%(;CEO?$&29<HN%5@CNOH-0<@DFI&/;>AC145;<=A$(*.07D)$%&1>MJ)-246E13:>EMP.)+0:BG8%/HJLPD'/3:EN=$47;AL>'=?@DKH47@FIO-$8;=@M>&1;DFG4)9;GIO6(CEKLP)+4>BEN1$&+89B7)*127G&),3:;CN$&->@H.$*.:HM)$&4CFP+49;=FKM(12>AP-4CDEMOF+-7ELP?'-/9;D@$'(),B4*59:@O/$(EGMOD*79:@N$*5BDGK>=@ADLMN',?DGP=.16=?L%$%),<?B%'<BEH4(-9EGOF&'-469I&.0148I')-.CHA/?AEIN,$.34GK+*45?AP>'3:<@M$%+CDFG5*79>KN$&(-@CNF/AEGHPJ6:<?IM4*6;>MPB+-.128H&4:ELPN'*25:=0&/7:BFN)19?FJ3%3AGLM.*,7<GJ2-.>?HJ6,.27?N0&0456?++/@BMN%/3AEKO6=>?MNP+'24=GHN%&07>O,%6>FLM<')08KMG8<DEFG4%.8ELM>%5<?HJ3$%-0562$(0=@EN&+./0GD)68FKP7367CDL'(5?AMP%6=ADFJH',058E*$5ALMNC&*+EJL$9EGKMPO$(8<IL;*.=?@O3),-.JL>(0569MB,/>GJP1;>?AGJ'&-BKMNA3>FHNP6%.02BM-'3<@EF$'68;=LF&,;ADE50159FJ36=?BDG4'4ACDE2$-03HN)$(./5:,(,4<JNC%278@E918:CKPO02>@EKF%5;EKM($%)37DL$%'+6I1'-168P,$%+5@IM6;>ABEG+1CFHP?+15ABO2();<CH+'+.5HPD)15=GJ027:=JO?*-69FKBFGHLOPA*/3EMP'/67<LP%189<AGN()0147*&.;IJO=/1>DJO4$&.;AC*&/1FKP($&8@FHA$%&27<N&.1BCHI1<BEKO;%*57;DH-69:<HJ/047DL+./58BI+%&'(7;M(*7<?HC%&*2NO'*34DGK$37>DFJI$+15@O7'.7=FH3(.68ENB%7DFHK-(*?@JNO$&57=>I'6=>AM*(.06BG*%)+189E'(239M%4<FGJO:'(,.:IF(.1@CD/(-6BOP>+,-/;OF')04?KJ089;=H'89=>BH+$'+0HJ*$.48;OD%'2?BEF.2;JLO*)-3KLN8%3;>?F8'678CEN%/46?ME03<GHI6,.>BCI9058:=J2/2?GJK0&+4:IP0&+>BLO.6:AHNPI)*6<?IP1:=BJP?+6<BEGD$(67;A>$();>MC'.18:NC)0>BCH'1>ABIK4'(1FMPE*/2;HKN).35BN%,/;<@BG$>?CHK5,3>GLO((,EHIJ/&',.9MH*+;EGL$&-6;CP/(57GMNC(,/78=>&+,>@KG*,/>JN?$+;BEO)012=FJ<167FIK='28DJL<-/02<@7&.HJLN0*3BGHI.-.:;GHF$&')1L/%(-5BCA)+5BIPM%*2;AP?0DHKLP%$26KMO4)/;>FHL$/4?FL-&1DHIM-+05CJP*&*+57MP45BCDE-$,48@D;)-4AHIK$'/35I+&+2>APO).67?CE(,>@HK6$&7<GP;*,-/=IJ*.0DHN=067CIM'%14AIPN'-3=DLI*+58:J,'5:AEL6(28:<P/1246HPK$%(.5G9$(6?EL3'/;>?C-%&()/7<,4EFNP%246EIL%$0DFNP:-.8>BJN&-.9GJ+%467EP8(+9?DMH36:<LP&/578<EM,5@CIN7-12CGM&%'8<DG4*47COPD3:<DGJK)/04CO;$),34?;,46AFM'&'3467:',1=BOJ34EGMP&(1>AJNF028@JND(,3:=P8&(7EFO3$(15CH'%0EIMP3)+18AHP5;=@EIC$+6EJNL$01DEN<$-4@BN2$%2?EPI27:@JM%(019OPD&+0>CM-&147;BE(017;<G$+5;@DF(<>@EGD(347=L;.369@G=16GNOP$(+@AFOI%+1<@P;-158GH($,-/8KH$-67;K:'3:<FK>(-3;>FD%&9>AK@./18CI)%(*13K'(28<=AB(/6=>OI&9<@CO6.8;AJP=47FGLN835;MOP4*,2=>M5+.135802=HMNP,.024<E='+6<>P*$.0;?K*)9@HNP:(9@BEJN)-9BFK6$%+4=H>$(-/37.-29;>M6'2?DHK<.9;CGI**/68@C,'*-6BK=$=BEKN7$+,4@CP*357:=&34?HJK2-.59?JA$&*+;MN,3?KLN8$079<?2.27=BF*57BEKPA/049<D+-27:MO*$%,46M7,8>ELN%)/5BIN,(,269GC-19;?H=(78;DKG$%-<=O'*/8;>GP)*03;<$,789AH3),8BCKI$&5CKL3.19FHJ('*JLMPK%,2:EK&%129:ON*47=AK;()+.9=O'(179NO.02=?EB%.01?A*',-@BE>).=>?OA+268EO/$4>?@K(-.=BEOA+-1>DI&'45>JN6)*2;?A8/369HK+&:?EJM3$&35AEO59<BIP)%&(.>JD6:@DFN>&07;DHF+3=AIPM,179DE?.3@ILO8)/7=@IP47ABHK<-9?EGO%$:?AEF,<>@GIKL')-67O1.0:FNP4078AJPC$./1=F)%*+,4DE&*0>KLG&-7=FNG)168:B0/27;AI@+-5ACE>/;DIKMA0<>EIL-'67=AF;$*/5:>O+-5:>KD',-CGK5')-1<K/+.?ANPL.5=BHKN&7;CHP':@BDEOK)/2EMO'$+.09IB'-0:CO7%/14;KJ+02?HN4'89EHID-37JLM>)0@HJLN3<=BGNO+079:GE'05BDPN$,138@&,/02HI>1<@CDPH5@AHJN++:<>FO;&(-4AB3&':@KL7$-3;<FN/269?E($&>?CP.49=>GJ7$%:<IKN'+<>HL8%+4ABI<%'+27>.%*=@KNM+4FGJM'9>BFHKM79=DGH<(*+2AN9'09>EO)'07@GLJ67:;NO001;CJL&(7:>FKN&'/7;EL$'-4BM%)9?CEK=$(>AEGK)19=NOB*79<IKO),.9;AB/0CDKL'(>BEFNH/<@FMN;/@CDJKM&*1:=M;'(,0=>$(+8:>D/$27=FM,%./2:H+%+:LNOA$,/?GL-1:ACEI))+03AN&'9>?IK$&*5@CG6'(01HL.$'HIKP*-.@ILP8.:=@JO9*147FJB$/9CDMI(4<BJK-57;>BMJ3:>@DL9$(,8>FP34:;@O&,124BD:-;=@HIC./125JE*+5CHN//:=AGN.)-5BCE.&69BMN=&/02EG1+0=?CEN()6=LPE05=BEO/(48<GO-';<>EF%+47>HN))*29EJ?$/08CP1@BFIKO4$*17EHL&)7;>O<$-7CFKN%*4?@JH014CLM).48;=G//7:?AON'7=?FKB/26=KN@./<COP:$'7:@P?(*5HMP7'.047BD(-34BC816<=>E%'-5>KPI'()<=NL$-23CL?$&47BOK&)0:;F$$/=>@DM.58=IN@&05DHP$%'7EFN11236<N%%+7ADE)-.2<FL0349BEHD(/1CEM3(*79HMJ(*,.CFD&(17MOD%/1DKL<+4>DKO;*5AJKLG)*-3IL'%*/28E(18@BCH4%+29<LA)+?DIJ97AGILP:+01AIJ(%()0?ON,-0;DI?%+0<?H&+;?FIK(&'/1<N4+-:;FNH'/;DIP9(/4@EF>(.1>@GO%36BEFH019>AI%%6<=>N?%)58DEA$%*,-IM$()17J9+1:GIJ0'+56JOL'+>EJK0157:?GD%9>DGH1),56<DK*+.3LOF+8<JKO5-456:>F(05:KP&'(./;>?+3<AMN2)+0AFK8%34CJPK$%)36M,,238?E;*0AJLP<$*6=>F3&)*78J001=DKN2%,9<BP/$*/2:M.6?BINO$+48;>B2$%':BE+258CFO),/67JL0'-./7>I.0<=@DC)*237B=&39HIO:*59;BE))29:<CK1258=F:.58GHN/+45;JPC2;BCDK0(04:?G+$'3=KLB%,;LNPA(38:;A@06?HIN'&89DLM7&'*.BLF./3=@O5&02KLO7()=>IJ$38=BGN)*HIJKO5&*13BKJ-16JKN:+6<?CGH*56>@MP',:DJO1%&/7>IK(),.2H=&(+6IM7-7DGLO(().4IO0%').4?324<HMN0/12;>C&*+7@DI,.5=>KL<*,-0BF;+8?BGPN*-4@DO(,-1<>B.$+.25P*$+4EJP>/2;GLOM'()/<HP&(*1=EF'-6@CMA8;>@NO*4:>FIN%)07>?K2$.24<JK)*/?IK5*/2;<N0$+-0?MP(29:EF%*46AGIE;<DEIJN2>DFNP3&.12CGO$).?EMA*27<DN/'5=DEI1$*35EI8%(+.DJB&.08DH5'(+38@&.:?@AO0&-13GIF&03;=@,-?BDLO8$'+:DMP$)49?P:&')-?AH%/6;JOF%-36EP$-5AGJOC&',;<D-.2;FHPM47ABDP6%(256:O$*9DHK7%*>DLO-%)03@A8%.6<?CO'.7:CJK'+067N=$/@EGHL$?FLNOB/18AJNP7ADFGO9%+DFHL1)*68LNI$.8:EO;*+-68B7&)-AEHG.48=GP3'-1259J%*0<MPJ%'(4>CN.;CDFK0)3HILP5(-0>HL'%.458>)025;>L.:>?IMNG*9@DEFA'+,346B(8>EOP3+-0GHK)268ELO--258ELN$%&,/:-&/DGMP<*,/1:?4&-09BC@/1;=EPL$%26;G/&'37?O4'37DKN*%46;HL&%+4;@BC01=?AGH-135>?')*.4DO$(,/AJN;,DGKMNC-9>BMN/'*.;MPA$&/8=L3&+3CEN-*9;BEG2$&+/MND,AEFJL8(27BEM9*>@AIO'(*.3LP'$,/:JNE)-458@A().18LC+/68BFO/25?EM,./@DIM4+,58?K7)/48EH5)8FGHL.)/6;EL'2468>P3.356;JN)5BEIP71234IPG&-:;BJ9')2<=DK/237;AI()03>?,%-.6FJ@%)*/6PI&+6>AL/%-/BDMC%*6<@G3-28FINB)*56AI0&-0=EIG$8=GKL((9BCJPG%-19CGL/4:EMPD$'-/?P=4<?HNO%-./5;M>(,1=AN%$-0=CG,&/05BCM17:BHI>)-5<EFD28BCLN;).24:KJ(-08JN.+.68GP<$&/13N-.AEFMO>%8?IMPA48<=>G'/56@BJ*&,/0<NE12<?@A&3<DIKP2-89AFM)$/0;@O3,57;>G//5;=JK2*,;@EI=+28BDIM03;<DGM(./@DO1'*0@BJ5'(BFNP@()35HI4&-36BJ,016=KNA/5AJLM6)+5FMN&,-0?IPF$,.1=?6%<?ADP),14DGI7&,./06F%'.?@N>(.1ADI;1=CGJMI68ADEM'*+02DP5$3@DKP)(5ALNP0/3=?AM9$%39IJE(04@EJ&37;?GJ(159=BOK.4?ADF,%+:=>O07<BCGN&+246NO*-;KLNO4)-3?EIN,0CIJN:+9FIJL;'+5<>CM.4689<;-EIKMNC38?FJN/&*-0<GC&29CDP%,2@EHJ/1469;KL/4?LNO<%)7>HJ'8<ACKMB%)/=AEI%'ACDN@&(/0DJI$26:?MC69AEJOG(38=EM;(459:N/%).3<B&$'-12F7*46:;PI'57=>C,5EJNOP:,5CDHO9'1:?HP4$&;>JPB6:?HMP%+14>GP-&*/BEIC&0@IJM=$'15@H),0?BJL6',45=MG$24:<L-6CHKLNP3=BIJL:(/<=IP:)*/9=G@58?FHM4+678DJH*035FI1(57:AE8*6:;GJA%2389?P%)+=NP.&'3>IK7%(1?BC78>@IKOH&389:OA*;@AEFD$.4>FJB'(/1CMF(+589I-)138>HK36;DMO>%).09H1)89CFG4$&:;>NE*./BDI(,145MOF%&=DEN@(*/9?L$%)04>NG&45:GL=&.EMNO00;CEJM'-357<B)'29ILN=&'-7?OA*,/26:'+8<IJO?12:<FNC$)2GHI(:>@BGPH$&ADGJ/'-7CIO5*.045@N%-09@K='+-3BG,'.?JMP)&279;L./1<>JKF-/5FMNJ$+0GOPJ%036CDM,-2ADH=,56AEK7&+47>F=05ABIL(18FGKOA&'29?K-%/ABJNI'/9;DLI*,9>HME$,=?ALC',:=@D+-.78<LK'2;FGK$%,-3FH$$12;KLF%5;ACP1.7@BDMN$5?BENK)/6:EMF)8GIJNA%0<?@GE$8<@EHG$)0HIK,%(/1;JD&,-@KP*,.38?G(%)458=*&)4:HJ=9=BHLM;$%.3JOC*+,49;('/1<FH%%,-19O3$*2CEM+*.38>D;&03:;F1>GHLNPC(*078OD0:=BFN2&-:FGH548:AEO6*-3?LMK%'2:@I*%07ABL>458>@D=%'<=GH?05<BDOI/7=DOP;)135;MO$&+;>F?$'0@IJ*).2;CJ?'*13;O70457MPL$&,15?E%+69CMJ)-/17M24<DFIP2$'@JNPB*2AHJO5+05;>@4+.234HG+.368<K,.ABLOD2:@EKO7,/2<EG&$,/=FIM(.57FP&89=EGLC&.15=>81:BDHKO2=?ELMO/59:AEC&68<HPF$'04EJ)/>@ILP)/24;@P3().@MP?-135@F<,579IO-+,7<@D*(/0BCLE13>FJP((*/05F:/ACHJL;%(.4;@,)*9CFG6$)/6GM?&.27FO-=BCDIK.,1EFLM%%(9CEPJ%129>DB*3;>HO%%&)6GJ=+3=@BG.)*,.45P(12:EN'&(/9=B6/47=?G')1268LH*3<@FG?%7DKMOC)/48CJA&(078H4)/BFIN48=ACDFO(4=>FI$9=@AEP216>?APD'*/19DB07;CGP@+06>KP/.:<ACKM*-9<EK>&-;DIPG';>FHP27BCKLP/&)9:;IA&),59F1&56:CP;).368CP*-6:?D5'*6=DF&$-59?BO&)19ALG$%.8AFJ357:CN>)5?ACI2$)7>?L2$:;FOP-&*,DGH-'+4AKNE)-.1GIN'+5;HP)03:BGOI$,3:;I48=>CEMB&*129I4+/0@DM('*45IOG.3<>FGH0158EO3.89AJOB'5BHMNK/68@KP$)7:;?AO*56=DPH-49AFNO)*29=KL+1?@EK/$/36:NE1DEFHK'/38;LN2&7?IKN'4=@ABN/)*0?GML019=HI7-/@BKO%$*8AFI%)3EHJK.$&'@MPG)1ABKL@*6=HJO>-/06DK%&*.79L;&0ADNP'37=GMO;.078CO+-36CDI&*/:CEG+234<ABC&',ADG*.0123P&$,/07P&%6=BILE);BCIO+&)8AEF9068;EF=&+4ADE?)1<DKOA'(,.HK*-2;ABHC$(+3?DP(-.4?E9268<>?K$%)1>ID)*6?EL(017?@E:&*,06;:$)068D'8DFIMO$',/2DP=1367@EF(/2AHK5*-9@BI2*./8=F7%+?AHL9-34>?G)&'/2=E)%.BDHOC).46KN?*.;=>HC&)0239C+268CGI+,5FJP<%&,2>@+ABCFGH($,-0FO('+9=CI>-36>HI0ABEJLP*(*/7<=?8<>CHI7&,>?IJ**05GJP6%/7;EMH789<?@)%023DN'45:<IJ9)*>@IP41:<>@M3+:BFJK;,8;ADH@(/;=JM7&0?EIM<&)*./46*,;KMOP$(57AF&+.14GJ9&')+CMB*,.8AF@&*236N8().>NO4&35;KO8)/5HKL&+-17DL?$08<?B9'24:>GB13:<BHM)49?@CI%+03:?F(0=@HKM&'/69>,,6@FHIB*,6:=PD$'./7L%-3:GJK.),36;?4&02;DH%&2>DEGH+/2@KP1$(*=?NA=ADIJL83;<ABC*$%'37CP*,;>FGH(/8DHK*&)5@FJ;+3?ABO>$'3:BL%$&4=>M:-9;>IP.)>AGIM<%47FHJ;$*,4>IB:=>FIK-(+<BLOP(.<>GI%-26>AD10268OPJ&-12:;<+-27@BL&?BCMP<$%2?JPB%9<?EN3)05?AG,'.49CLE357CDJ=,58>OP?+,6<LMD')04=?L$13ELO0;@ABFO$/0@EHM3&+,9?MP'015BI2/269;G&%*7<HK@$26BFN>)*.2JN7/58@EI--7:EHKG%05CIM9.09CDG+.067BO>*03:;N,%'-3BL,,5;INOF$05=EI<'(<?CM/39:;>?)+189MP;35>GIM9";
+const dateOf=n=>{const d=new Date(Date.UTC(2002,11,7+7*(n-1)));return d.toISOString().slice(0,10)};
+const EMB=EMBS.match(/.{7}/g).map((s,i)=>{const a=[...s].map(c=>c.charCodeAt(0)-35);return [i+1,dateOf(i+1),...a]});
+const okEmb=EMBS.length===1248*7&&[...EMBS].reduce((a,c,i)=>(a+c.charCodeAt(0)*(i%251+1))%1000003,0)===410143;
+
+async function load(){
+  const rows=okEmb?EMB.slice():[];
+  const T=ms=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms));
+  const get=(u,ms=4000)=>Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),T(ms)]);
+  const toRow=j=>[j.draw_no,j.date.slice(0,10),...[...j.numbers].sort((a,b)=>a-b),j.bonus_no];
+  try{
+    const base='https://smok95.github.io/lotto/results/';
+    if(!okEmb){(await get(base+'all.json',20000)).forEach(j=>rows.push(toRow(j)));}
+    const latest=await get(base+'latest.json');
+    const have=rows.length?rows[rows.length-1][0]:0;
+    if(rows.length&&latest.draw_no>have){
+      const nos=[];for(let n=have+1;n<=latest.draw_no;n++)nos.push(n);
+      const js=await Promise.all(nos.map(n=>get(base+n+'.json')));
+      js.forEach(j=>{if(Array.isArray(j.numbers)&&j.numbers.length===6)rows.push(toRow(j))});
+    }
+  }catch(e){}
+  if(!rows.length){document.getElementById('meta').textContent='\ub2f9\ucca8\ubc88\ud638 \ub370\uc774\ud130\ub97c \ubd88\ub7ec\uc624\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc0c8\ub85c\uace0\uce68\ud574 \uc8fc\uc138\uc694.';return new Promise(()=>{});}
+  return rows;
+}
+document.getElementById('meta').textContent='\ucd5c\uc2e0 \ud68c\ucc28 \ud655\uc778 \uc911\u2026';
+load().then(DATA=>{const draws=DATA.map(r=>({no:r[0],date:r[1],n:r.slice(2,8),b:r[8]}));
+const last=draws[draws.length-1], N=draws.length, RECENT=50;
+const $=id=>document.getElementById(id);
+const cls=n=>n<=10?'y':n<=20?'b':n<=30?'r':n<=40?'g':'n';
+const balls=(arr,c='')=>arr.map(n=>`<span class="ball ${c} ${cls(n)}">${n}</span>`).join('');
+
+// ---- 통계 ----
+const fa=Array(46).fill(0), fr=Array(46).fill(0), seen=Array(46).fill(0);
+draws.forEach((d,i)=>d.n.forEach(n=>{fa[n]++; if(i>=N-RECENT)fr[n]++; seen[n]=d.no;}));
+const gap=seen.map(s=>last.no-s);
+const sums=draws.map(d=>d.n.reduce((a,b)=>a+b,0)).sort((a,b)=>a-b);
+const pct=p=>sums[Math.floor(p*(sums.length-1))];
+const SUM_LO=pct(.1), SUM_HI=pct(.9), SUM_MID=pct(.5);
+const won=new Set(draws.map(d=>d.n.join('-')));
+const oddDist=Array(7).fill(0);draws.forEach(d=>oddDist[d.n.filter(x=>x%2).length]++);
+const mm=a=>{const v=a.slice(1);const lo=Math.min(...v),hi=Math.max(...v);return a.map(x=>(x-lo)/((hi-lo)||1))};
+const nA=mm(fa), nR=mm(fr), nG=mm(gap.map(g=>Math.min(g,30)));
+
+const HINT={
+  balanced:'전체 출현 빈도, 최근 50회 흐름, 미출현 기간을 섞어 번호마다 가중치를 줍니다.',
+  hot:'1회부터 지금까지, 그리고 최근 50회에서 많이 나온 번호에 가중치를 줍니다.',
+  cold:'마지막으로 나온 뒤 오래 지난 번호에 가중치를 줍니다.',
+  random:'모든 번호에 같은 확률을 줍니다.'};
+function weights(s){
+  return Array.from({length:46},(_,n)=>{
+    if(!n) return 0;
+    if(s==='balanced') return .5+.45*nA[n]+.35*nR[n]+.3*nG[n];
+    if(s==='hot') return .1+Math.pow(.5*nA[n]+.5*nR[n],2);
+    if(s==='cold') return .1+Math.pow(nG[n],1.5);
+    return 1;});
+}
+function draw(w){
+  const pool=[];for(let i=1;i<=45;i++)pool.push(i);
+  const out=[];
+  for(let k=0;k<6;k++){
+    let t=pool.reduce((a,n)=>a+w[n],0),r=Math.random()*t,i=0;
+    for(;i<pool.length-1;i++){r-=w[pool[i]];if(r<=0)break;}
+    out.push(pool.splice(i,1)[0]);
+  }
+  return out.sort((a,b)=>a-b);
+}
+function ok(c){
+  const s=c.reduce((a,b)=>a+b,0);
+  if(s<SUM_LO||s>SUM_HI)return false;
+  const odd=c.filter(x=>x%2).length; if(odd<2||odd>4)return false;
+  let adj=0;for(let i=1;i<6;i++)if(c[i]-c[i-1]===1)adj++; if(adj>1)return false;
+  const low=c.filter(x=>x<=22).length; if(low<2||low>4)return false;
+  if(new Set(c.map(x=>Math.floor((x-1)/10))).size<3)return false;
+  const ld={};c.forEach(x=>ld[x%10]=(ld[x%10]||0)+1); if(Math.max(...Object.values(ld))>2)return false;
+  return !won.has(c.join('-'));
+}
+let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null;
+function generate(){
+  const w=weights(strat), want=+$('cnt').value, useF=$('flt').checked, got=[], keys=new Set();
+  let tries=0;
+  while(got.length<want&&tries++<20000){
+    const c=draw(w), k=c.join('-');
+    if(keys.has(k)||(useF&&!ok(c)))continue;
+    keys.add(k);got.push(c);
+  }
+  cur=got;
+  $('games').innerHTML=got.map((c,i)=>{
+    const s=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
+    return `<div class="game"><div class="gl"><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
+  }).join('');
+  renderTicket();
+}
+function renderGrid(){
+  const arr=tab==='all'?fa:tab==='recent'?fr:gap, norm=tab==='all'?nA:tab==='recent'?nR:mm(gap);
+  const unit=tab==='gap'?'회 전':'회';
+  const order=[...Array(45).keys()].map(i=>i+1).sort((a,b)=>arr[b]-arr[a]||a-b), top=new Set(order.slice(0,6));
+  $('grid').innerHTML=Array.from({length:45},(_,i)=>{const n=i+1,p=Math.round(norm[n]*55);
+    return `<div class="tile${top.has(n)?' top':''}" style="background:color-mix(in srgb,var(--accent) ${p}%,var(--surface))"><b>${n}</b><span>${arr[n]}${tab==='gap'?'':''}</span></div>`}).join('');
+  $('tabHint').textContent={all:`1~${N}회 동안 당첨번호(보너스 제외)로 나온 횟수입니다. 테두리는 상위 6개.`,
+    recent:`최근 ${RECENT}회(${last.no-RECENT+1}~${last.no}회) 안에서 나온 횟수입니다. 테두리는 상위 6개.`,
+    gap:`마지막으로 나온 뒤 지난 회차 수입니다(0은 직전 회차에 나옴). 테두리는 상위 6개.`}[tab];
+}
+function setup(){
+  const nd=new Date(last.date+'T00:00:00Z');nd.setUTCDate(nd.getUTCDate()+7);
+  $('meta').textContent=`1~${last.no}회 전체 ${N}개 회차 분석 · 다음 추첨 ${last.no+1}회 (${nd.getUTCMonth()+1}/${nd.getUTCDate()})`;
+  $('lastLabel').textContent=`${last.no}회 ${last.date}`;
+  $('lastBalls').innerHTML=balls(last.n,'sm')+'<span class="plus">+</span>'+balls([last.b],'sm');
+  $('fltNote').textContent=`패턴 필터: 합계 ${SUM_LO}~${SUM_HI}(과거 80% 구간), 홀수 2~4개, 저(1~22)·고 2~4개, 연속번호 1쌍 이하, 3개 이상 구간 분산, 끝자리 3중복 없음, 역대 1등 조합 제외.`;
+  const top=a=>[...Array(45).keys()].map(i=>i+1).sort((x,y)=>a[y]-a[x]||x-y).slice(0,3);
+  const od=oddDist.map((c,i)=>[i,c]).sort((a,b)=>b[1]-a[1])[0];
+  $('facts').innerHTML=[
+    `가장 많이 나온 번호: ${top(fa).map(n=>n+'('+fa[n]+'회)').join(', ')}`,
+    `당첨번호 합계 중앙값 ${SUM_MID}, 80%가 ${SUM_LO}~${SUM_HI} 사이`,
+    `홀수 개수는 ${od[0]}개일 때가 가장 많음(${(od[1]/N*100).toFixed(0)}%)`,
+    `같은 1등 조합이 다시 나온 적은 ${N-won.size}번`].map(t=>`<li>${t}</li>`).join('');
+  $('stratHint').textContent=HINT[strat];
+  renderGrid();generate();
+}
+$('strat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;strat=b.dataset.s;
+  [...$('strat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('stratHint').textContent=HINT[strat];generate();});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  [...$('tabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderGrid();});
+$('go').onclick=generate;$('cnt').onchange=generate;$('flt').onchange=generate;
+$('copy').onclick=async()=>{
+  const t=cur.map((c,i)=>'ABCDEFGHIJ'[i]+'  '+c.map(n=>String(n).padStart(2,'0')).join(' ')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('toast').textContent='복사했습니다';}
+  catch(e){$('toast').textContent='복사하지 못했습니다. 번호를 직접 선택해 주세요.';}
+  setTimeout(()=>$('toast').textContent='',2500);};
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function renderPick(){
+  const next=last.no+1, r=rng(next*7919+13), w=weights('balanced');
+  let best=null,bs=-1;
+  for(let i=0;i<4000;i++){
+    const pool=[...Array(45).keys()].map(x=>x+1),c=[];
+    for(let k=0;k<6;k++){let t=pool.reduce((a,n)=>a+w[n],0),x=r()*t,j=0;for(;j<pool.length-1;j++){x-=w[pool[j]];if(x<=0)break;}c.push(pool.splice(j,1)[0]);}
+    c.sort((a,b)=>a-b);
+    if(!ok(c))continue;
+    const s=c.reduce((a,n)=>a+.4*nA[n]+.35*nR[n]+.25*nG[n],0);
+    if(s>bs){bs=s;best=c;}
+  }
+  const c=best||draw(w);
+  pickCur=c;renderTicket();
+  $('pickRound').textContent=next+'회';
+  $('pickBalls').innerHTML=balls(c);
+  const sum=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
+  $('pickSay').textContent='전체 흐름, 최근 50회, 미출현 기간을 모두 따졌을 때 이번 주는 이 조합으로 가겠습니다. 합계 '+sum+', 홀'+o+':짝'+(6-o)+'.';
+  $('pickWhy').innerHTML=c.map(n=>'<b>'+n+'</b><span>전체 '+fa[n]+'회 · 최근 50회 '+fr[n]+'회 · '+(gap[n]===0?'직전 회차 출현':gap[n]+'회째 미출현')+'</span>').join('');
+}
+
+const ANIMALS=['원숭이','닭','개','돼지','쥐','소','호랑이','토끼','용','뱀','말','양'];
+const SIGN_T=[[1,20,'물병자리'],[2,19,'물고기자리'],[3,21,'양자리'],[4,20,'황소자리'],[5,21,'쌍둥이자리'],[6,22,'게자리'],[7,23,'사자자리'],[8,23,'처녀자리'],[9,23,'천칭자리'],[10,24,'전갈자리'],[11,23,'사수자리'],[12,22,'염소자리']];
+const COLORS=[['빨강','#e04b43'],['주황','#ef8a2b'],['노랑','#f5c518'],['초록','#2fa564'],['파랑','#2f80d1'],['남색','#3b4a9c'],['보라','#8a56c2'],['분홍','#e56a9b'],['하양','#f4f4f4'],['검정','#222222']];
+const MSG={
+  5:['오늘은 흐름이 아주 좋습니다. 마음에 드는 번호가 있다면 믿고 가 보세요.','뜻밖의 좋은 소식이 들어올 수 있는 날입니다.','하는 일마다 막힘이 적습니다. 직감을 따라도 좋습니다.'],
+  4:['대체로 순조로운 하루입니다. 작은 행운이 따릅니다.','주변 사람에게서 좋은 이야기를 들을 수 있습니다.','차분히 움직이면 얻는 게 있습니다.'],
+  3:['무난한 하루입니다. 평소대로가 가장 좋습니다.','큰 변화는 없지만 안정적입니다.','기대는 가볍게, 마음은 편하게 가져 보세요.'],
+  2:['조금 신중한 편이 좋습니다. 욕심을 줄이면 편해집니다.','서두르지 말고 한 번 더 확인하세요.','소소한 즐거움에 만족하면 좋은 날입니다.'],
+  1:['오늘은 쉬어 가는 날입니다. 큰 기대보다 재미로만 즐기세요.','무리한 선택은 피하고 여유를 가지세요.','운은 쉬어 가니 가볍게 즐기는 정도가 좋습니다.']};
+const hstr=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const todayKST=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+function animalOf(y,m,d){
+  try{
+    const p=new Intl.DateTimeFormat('en-u-ca-chinese',{year:'numeric',timeZone:'UTC'}).formatToParts(new Date(Date.UTC(y,m-1,d,12)));
+    const ry=+(p.find(x=>x.type==='relatedYear')||{}).value;
+    if(ry>=1800)return ANIMALS[ry%12];
+  }catch(e){}
+  return ANIMALS[((m<2||(m===2&&d<4))?y-1:y)%12];
+}
+function signOf(m,d){let s='염소자리';for(const [mm,dd,n] of SIGN_T){if(m>mm||(m===mm&&d>=dd))s=n}return s}
+function fortuneGame(lucky,seed){
+  const r=rng(seed^0x9e3779b9), w=weights('balanced');
+  let best=null,bs=-1,any=null,as=-1;
+  for(let i=0;i<3000;i++){
+    const c=[...lucky];
+    while(c.length<6){
+      let t=0;for(let n=1;n<=45;n++)if(!c.includes(n))t+=w[n];
+      let x=r()*t,pushed=false;
+      for(let n=1;n<=45;n++){if(c.includes(n))continue;x-=w[n];if(x<=0){c.push(n);pushed=true;break}}
+      if(!pushed){for(let n=1;n<=45;n++)if(!c.includes(n)){c.push(n);break}}
+    }
+    c.sort((a,b)=>a-b);
+    const s=c.reduce((a,n)=>a+(lucky.includes(n)?0:.4*nA[n]+.35*nR[n]+.25*nG[n]),0);
+    if(s>as){as=s;any=c}
+    if(ok(c)&&s>bs){bs=s;best=c}
+  }
+  return best||any;
+}
+function fortune(bd){
+  const [y,m,d]=bd.split('-').map(Number), today=todayKST(), td=+today.slice(8);
+  const seed=hstr(bd+'|'+today), r=rng(seed);
+  const score=1+Math.floor(r()*5), cnt=score>=5?3:score>=3?2:1;
+  const lucky=[((d+td-1)%45)+1];
+  while(lucky.length<cnt){const n=1+Math.floor(r()*45);if(!lucky.includes(n))lucky.push(n)}
+  const msgs=MSG[score], msg=msgs[Math.floor(r()*msgs.length)], color=COLORS[Math.floor(r()*COLORS.length)];
+  return {today,animal:animalOf(y,m,d),sign:signOf(m,d),score,lucky:lucky.sort((a,b)=>a-b),msg,color,game:fortuneGame(lucky,seed)};
+}
+function validBd(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  const dt=new Date(v+'T00:00:00Z');
+  return !isNaN(dt)&&dt.toISOString().slice(0,10)===v&&v>='1900-01-01'&&v<=todayKST();
+}
+function showFortune(bd){
+  const f=fortune(bd);
+  fortCur=f.game;renderTicket();
+  $('fres').hidden=false;$('fclr').hidden=false;
+  $('fhead').textContent=f.today+' · '+f.animal+'띠 · '+f.sign;
+  $('fstars').textContent='★'.repeat(f.score)+'☆'.repeat(5-f.score);
+  $('fstars').setAttribute('aria-label','운세 '+f.score+'점(5점 만점)');
+  $('fmsg').textContent=f.msg;
+  $('fwhy').innerHTML='<b>행운 번호</b><span>'+f.lucky.join(', ')+' (운세 '+f.score+'점이라 '+f.lucky.length+'개)</span><b>행운 색</b><span><i class="sw" style="background:'+f.color[1]+'"></i>'+f.color[0]+'</span>';
+  $('fballs').innerHTML=f.game.map(n=>'<span class="ball '+cls(n)+(f.lucky.includes(n)?' lucky':'')+'">'+n+'</span>').join('');
+}
+function initFortune(){
+  $('bd').max=todayKST();
+  const HINT0=$('fhint').textContent;
+  let saved='';try{saved=localStorage.getItem('lotto-bd')||''}catch(e){}
+  if(validBd(saved)){$('bd').value=saved;showFortune(saved)}
+  $('fgo').onclick=()=>{
+    const v=$('bd').value;
+    if(!validBd(v)){$('fhint').textContent='생년월일을 1900년 이후 오늘 이전 날짜로 입력해 주세요.';return}
+    $('fhint').textContent=HINT0;
+    try{localStorage.setItem('lotto-bd',v)}catch(e){}
+    showFortune(v);
+  };
+  $('fclr').onclick=()=>{
+    fortCur=null;renderTicket();
+    try{localStorage.removeItem('lotto-bd')}catch(e){}
+    $('fres').hidden=true;$('fclr').hidden=true;$('fhint').textContent=HINT0;
+  };
+}
+
+// ---- 로또 용지 ----
+const TK={img:null,src:'cur',n:0};
+const tkReady=new Promise(res=>{const i=new Image();i.onload=()=>{TK.img=i;res()};i.onerror=res;i.src='ticket.png'});
+const TKHINT={cur:'위에서 뽑은 번호(최대 5게임)가 A~E에 찍힙니다.',pick:'이번 주 클로드 픽 1게임이 A에 찍힙니다.',fort:'오늘의 운세 번호 1게임이 A에 찍힙니다. 운세 보기를 먼저 눌러 주세요.'};
+function tkGames(){return TK.src==='pick'?(pickCur?[pickCur]:[]):TK.src==='fort'?(fortCur?[fortCur]:[]):cur}
+const wd=['일','월','화','수','목','금','토'];
+const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' ('+wd[d.getUTCDay()]+')';
+async function renderTicket(){
+  const my=++TK.n;await tkReady;
+  if(!TK.img)return;
+  try{await Promise.all([document.fonts.load('900 28px "Noto Sans KR"'),document.fonts.load('500 20px "Noto Sans KR"')])}catch(e){}
+  if(my!==TK.n)return;
+  const games=tkGames().slice(0,5), next=last.no+1;
+  const cv=$('tk'),S=2,x=cv.getContext('2d');cv.width=511*S;cv.height=677*S;
+  x.scale(S,S);x.drawImage(TK.img,0,0,511,677);
+  x.fillStyle='#000';x.textBaseline='alphabetic';
+  const F='"Noto Sans KR",system-ui,sans-serif';
+  const fit=(t,left,base,w,font)=>{x.save();x.font=font;const m=x.measureText(t).width||1;x.translate(left,base);x.scale(w/m,1);x.fillText(t,0,0);x.restore()};
+  const seed=hstr(next+'|'+games.map(g=>g.join(',')).join(';')), r=rng(seed);
+  const dg=k=>Array.from({length:k},()=>Math.floor(r()*10)).join('');
+  const nd=new Date(last.date+'T00:00:00Z');nd.setUTCDate(nd.getUTCDate()+7);
+  const kst=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Seoul'}); // 2026-11-28 08:46:10
+  const kd=new Date(kst.slice(0,10)+'T00:00:00Z');
+  fit('제 '+String(next).padStart(4,'0')+' 회',194,215,104,'700 21px '+F);
+  fit('발행일 : '+ymd(kd).replace(/\s\(.*/,'')+' ('+wd[kd.getUTCDay()]+') '+kst.slice(11),49,262,361,'500 20px '+F);
+  fit('추첨일 : '+ymd(nd)+' HR :'+dg(5),48,287,394,'500 20px '+F);
+  fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),48,310,376,'500 20px '+F);
+  fit('123456789ABCDE  '+dg(7)+'/'+dg(6),48,334,400,'500 20px '+F);
+  const CX=[187,234,282,329,376,423];
+  for(let i=0;i<5;i++){
+    const top=365+i*29,base=top+20,g=games[i];
+    if(!g){
+      x.fillStyle='#fff';x.fillRect(74,top-4,375,30);x.fillStyle='#000';
+      fit('미 사 용',187,base,150,'500 20px '+F);continue;
+    }
+    g.forEach((n,k)=>{
+      const t=String(n).padStart(2,'0');
+      x.font='900 29px '+F;x.textAlign='center';
+      for(let j=0;j<2;j++)x.fillText(t[j],CX[k]-6.5+j*13,base);
+    });
+    x.textAlign='left';
+  }
+  x.fillStyle='#fff';x.fillRect(335,528,110,25);x.fillStyle='#000';
+  const amt='W '+(games.length*1000).toLocaleString('en-US');
+  x.font='700 24px '+F;x.textAlign='right';x.fillText(amt,436,549);x.textAlign='left';
+  fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),53,574,376,'500 19px '+F);
+  $('tkhint').textContent=games.length?TKHINT[TK.src]:(TK.src==='cur'?'먼저 "번호 뽑기"를 눌러 주세요.':TKHINT[TK.src]);
+}
+function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
+$('tksrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TK.src=b.dataset.k;
+  [...$('tksrc').children].forEach(y=>y.setAttribute('aria-pressed',y===b));renderTicket();});
+const tkToast=t=>{$('tktoast').textContent=t;setTimeout(()=>$('tktoast').textContent='',2500)};
+$('tksave').onclick=async()=>{
+  const b=await tkBlob();if(!b){tkToast('저장하지 못했습니다');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lotto-ticket-'+(last.no+1)+'.png';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);tkToast('저장했습니다');
+};
+$('tkshare').onclick=async()=>{
+  const b=await tkBlob();if(!b)return;
+  const f=new File([b],'lotto-ticket-'+(last.no+1)+'.png',{type:'image/png'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'로또 용지'});}
+    else tkToast('이 기기는 공유를 지원하지 않습니다. 이미지 저장을 이용해 주세요.');
+  }catch(e){}
+};
+setup();renderPick();initFortune();renderTicket();
+});
+</script>
+
+</body></html>
