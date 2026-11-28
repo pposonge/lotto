@@ -58,7 +58,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
 .gl.pr,.game .gl{flex-wrap:nowrap}
 .gl.pr .balls,.game .balls{flex:1 1 auto}
-.tip{text-wrap:balance;margin:0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1.5px solid var(--accent);color:var(--fg);font-size:15px;text-align:center}
+.tip{word-break:keep-all;text-wrap:balance;margin:0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1.5px solid var(--accent);color:var(--fg);font-size:15px;text-align:center}
+.tip span{white-space:nowrap}
 .pickable{border-radius:10px;outline:2px solid transparent;outline-offset:-2px}
 .game.pickable{padding:10px 8px;border-top-color:transparent}
 .game.pickable+.game.pickable{margin-top:2px}
@@ -91,7 +92,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div class="gl"><span id="lastLabel" class="tags"></span><div class="balls" id="lastBalls"></div></div>
   </section>
 
-  <p class="tip">번호 줄을 누르면 맨 아래 <b>내 로또 용지</b>에 담깁니다 (최대 5게임)</p>
+  <p class="tip"><span>번호 줄을 누르면</span> <span><b>내 로또 용지</b>에 담깁니다</span> <span>(최대 5게임)</span></p>
 
   <section class="card pickcard" aria-labelledby="h-cpick">
     <div class="pickhead"><h2 id="h-cpick">이번 주 착한로또 픽</h2><span class="tags" id="pickRound"></span></div>
