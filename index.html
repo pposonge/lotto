@@ -58,6 +58,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
 .gl.pr,.game .gl{flex-wrap:nowrap}
 .gl.pr .balls,.game .balls{flex:1 1 auto}
+.tip{text-wrap:balance;margin:0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1.5px solid var(--accent);color:var(--fg);font-size:15px;text-align:center}
 .pickable{border-radius:10px;outline:2px solid transparent;outline-offset:-2px}
 .game.pickable{padding:10px 8px;border-top-color:transparent}
 .game.pickable+.game.pickable{margin-top:2px}
@@ -90,13 +91,11 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div class="gl"><span id="lastLabel" class="tags"></span><div class="balls" id="lastBalls"></div></div>
   </section>
 
+  <p class="tip">번호 줄을 누르면 맨 아래 <b>내 로또 용지</b>에 담깁니다 (최대 5게임)</p>
+
   <section class="card pickcard" aria-labelledby="h-cpick">
     <div class="pickhead"><h2 id="h-cpick">이번 주 착한로또 픽</h2><span class="tags" id="pickRound"></span></div>
     <div class="gl pr pickable" id="padd"><div class="balls pop" id="pickBalls"></div></div>
-    <p class="hint">번호 줄을 누르면 용지에 담깁니다. 다시 누르면 뺍니다.</p>
-    <p class="hint" id="pickSay"></p>
-    <div class="why" id="pickWhy"></div>
-    <p class="note">이 번호는 회차마다 고정되어 새로고침해도 바뀌지 않습니다. 확신은 재미용이고, 당첨 확률은 다른 조합과 똑같이 8,145,060분의 1입니다.</p>
   </section>
 
   <section class="card" aria-labelledby="h-fort">
@@ -107,21 +106,18 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <button type="button" class="btn primary" id="fgo">운세 보기</button>
       <button type="button" class="btn" id="fclr" hidden>지우기</button>
     </div>
-    <p class="hint" id="fhint">생년월일과 오늘 날짜로 운세를 만듭니다. 운세 점수가 높을수록 행운 번호가 더 많이 들어갑니다.</p>
+    <p class="hint" id="fhint" hidden></p>
     <div id="fres" hidden>
       <div class="pickhead"><span class="tags" id="fhead"></span><span class="stars" id="fstars" aria-label="운세 점수"></span></div>
       <p class="fmsg" id="fmsg"></p>
       <div class="why" id="fcats"></div>
       <div class="why" id="fwhy"></div>
       <div class="gl pr pickable" id="fadd"><div class="balls pop" id="fballs"></div></div>
-      <p class="hint">번호 줄을 누르면 용지에 담깁니다. 다시 누르면 뺍니다.</p>
-      <p class="note">테두리가 있는 번호가 행운 번호이고, 나머지는 당첨번호 분석으로 채웠습니다. 운세는 재미용이며 당첨 확률과 관계없습니다. 생년월일은 이 기기의 브라우저에만 저장됩니다.</p>
     </div>
   </section>
 
   <section class="card" aria-labelledby="h-mc">
     <h2 id="h-mc">번호 추첨기</h2>
-    <p class="hint">공이 돌아가다가 하나씩 뽑힙니다. 아래에서 분석 방식과 게임 수를 고르고 추첨기를 돌려 보세요.</p>
     <div class="seg" id="strat" role="group" aria-label="분석 방식">
       <button type="button" data-s="balanced" aria-pressed="true">균형형</button>
       <button type="button" data-s="hot" aria-pressed="false">자주 나온 번호</button>
@@ -134,32 +130,17 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <select id="mcnt"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
       <label class="chk" for="flt"><input type="checkbox" id="flt" checked> 과거 패턴 필터 적용</label>
     </div>
-    <p class="note" id="fltNote"></p>
     <canvas id="mc" class="mc" width="720" height="600" aria-label="로또 추첨기 애니메이션. 누르면 추첨이 시작됩니다"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="mgo">추첨기 돌리기</button>
       <button type="button" class="btn" id="mskip" hidden>건너뛰기</button>
       <span class="hint" id="mstat" role="status"></span>
     </div>
-    <div id="mres"></div>
-  </section>
-
-  <section class="card" aria-labelledby="h-pick">
-    <h2 id="h-pick">번호 추천받기</h2>
-    <p class="hint">추첨기 없이 위에서 고른 분석 방식으로 바로 뽑습니다.</p>
-    <div class="row">
-      <label for="cnt" class="hint">게임 수</label>
-      <select id="cnt"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
-      <button type="button" class="btn primary" id="go">번호 뽑기</button>
-      <button type="button" class="btn" id="copy">복사</button>
-      <span class="toast" id="toast" role="status"></span>
-    </div>
-    <div id="games"></div>
   </section>
 
   <section class="card" aria-labelledby="h-tk">
     <h2 id="h-tk">내 로또 용지</h2>
-    <p class="hint">착한로또 픽, 운세 번호, 추첨기, 추천 번호 어느 줄이든 번호 줄을 누르면 용지에 담깁니다. 최대 5게임이고, 다시 누르면 뺍니다. 아래 담긴 줄을 눌러도 뺄 수 있습니다.</p>
+    <p class="hint">담긴 줄을 누르면 뺍니다.</p>
     <div class="row">
       <button type="button" class="btn" id="tauto">자동으로 5게임 채우기</button>
       <button type="button" class="btn" id="tclr">비우기</button>
@@ -172,7 +153,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <button type="button" class="btn" id="tkshare">공유</button>
       <span class="toast" id="tktoast" role="status"></span>
     </div>
-    <p class="note">재미로 만든 그림이며 실제 복권이 아닙니다. 용지의 코드 숫자는 장식용입니다.</p>
+    <p class="note">재미로 만든 가짜 용지입니다.</p>
   </section>
 
   <section class="card" aria-labelledby="h-stat">
@@ -267,7 +248,7 @@ function ok(c){
   const ld={};c.forEach(x=>ld[x%10]=(ld[x%10]||0)+1); if(Math.max(...Object.values(ld))>2)return false;
   return !won.has(c.join('-'));
 }
-let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null, mcRes=[];
+let strat='balanced', tab='all', pickCur=null, fortCur=null;
 function makeGames(want){
   const w=weights(strat), useF=$('flt').checked, got=[], keys=new Set();
   let tries=0;
@@ -277,14 +258,6 @@ function makeGames(want){
     keys.add(k);got.push(c);
   }
   return got;
-}
-function generate(){
-  const got=cur=makeGames(+$('cnt').value);
-  $('games').innerHTML=got.map((c,i)=>{
-    const s=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
-    return `<div class="game pickable" data-g="${c.join(',')}"><div class="gl"><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
-  }).join('');
-  refreshAdd();
 }
 function renderGrid(){
   const arr=tab==='all'?fa:tab==='recent'?fr:gap, norm=tab==='all'?nA:tab==='recent'?nR:mm(gap);
@@ -301,7 +274,6 @@ function setup(){
   $('meta').textContent=`1~${last.no}회 전체 ${N}개 회차 분석 · 다음 추첨 ${last.no+1}회 (${nd.getUTCMonth()+1}/${nd.getUTCDate()})`;
   $('lastLabel').textContent=`${last.no}회 ${last.date}`;
   $('lastBalls').innerHTML=balls(last.n,'sm')+'<span class="plus">+</span>'+balls([last.b],'sm');
-  $('fltNote').textContent=`패턴 필터: 합계 ${SUM_LO}~${SUM_HI}(과거 80% 구간), 홀수 2~4개, 저(1~22)·고 2~4개, 연속번호 1쌍 이하, 3개 이상 구간 분산, 끝자리 3중복 없음, 역대 1등 조합 제외.`;
   const top=a=>[...Array(45).keys()].map(i=>i+1).sort((x,y)=>a[y]-a[x]||x-y).slice(0,3);
   const od=oddDist.map((c,i)=>[i,c]).sort((a,b)=>b[1]-a[1])[0];
   $('facts').innerHTML=[
@@ -310,18 +282,12 @@ function setup(){
     `홀수 개수는 ${od[0]}개일 때가 가장 많음(${(od[1]/N*100).toFixed(0)}%)`,
     `같은 1등 조합이 다시 나온 적은 ${N-won.size}번`].map(t=>`<li>${t}</li>`).join('');
   $('stratHint').textContent=HINT[strat];
-  renderGrid();generate();
+  renderGrid();
 }
 $('strat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;strat=b.dataset.s;
-  [...$('strat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('stratHint').textContent=HINT[strat];generate();});
+  [...$('strat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('stratHint').textContent=HINT[strat];});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
   [...$('tabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderGrid();});
-$('go').onclick=generate;$('cnt').onchange=generate;$('flt').onchange=generate;
-$('copy').onclick=async()=>{
-  const t=cur.map((c,i)=>'ABCDEFGHIJ'[i]+'  '+c.map(n=>String(n).padStart(2,'0')).join(' ')).join('\n');
-  try{await navigator.clipboard.writeText(t);$('toast').textContent='복사했습니다';}
-  catch(e){$('toast').textContent='복사하지 못했습니다. 번호를 직접 선택해 주세요.';}
-  setTimeout(()=>$('toast').textContent='',2500);};
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function renderPick(){
   const next=last.no+1, r=rng(next*7919+13), w=weights('balanced');
@@ -338,9 +304,6 @@ function renderPick(){
   pickCur=c;$('padd').dataset.g=c.join(',');refreshAdd();
   $('pickRound').textContent=next+'회';
   $('pickBalls').innerHTML=balls(c);
-  const sum=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
-  $('pickSay').textContent='전체 흐름, 최근 50회, 미출현 기간을 모두 따졌을 때 이번 주는 이 조합으로 가겠습니다. 합계 '+sum+', 홀'+o+':짝'+(6-o)+'.';
-  $('pickWhy').innerHTML=c.map(n=>'<b>'+n+'</b><span>전체 '+fa[n]+'회 · 최근 50회 '+fr[n]+'회 · '+(gap[n]===0?'직전 회차 출현':gap[n]+'회째 미출현')+'</span>').join('');
 }
 
 const ANIMALS=['원숭이','닭','개','돼지','쥐','소','호랑이','토끼','용','뱀','말','양'];
@@ -557,10 +520,6 @@ function mcIdle(){
   };
   requestAnimationFrame(f);
 }
-function renderMres(){
-  $('mres').innerHTML=mcRes.map((c,i)=>`<div class="game pickable" data-g="${c.join(',')}"><div class="gl"><span class="lbl">${i+1}</span><div class="balls pop">${balls(c)}</div></div></div>`).join('');
-  refreshAdd();
-}
 function initMachine(){
   mcInit();for(let i=0;i<240;i++)mcStep(1/60,0);mcDraw();
   $('mskip').onclick=()=>{MC.skip=true};
@@ -569,14 +528,16 @@ function initMachine(){
   else{MC.vis=true;mcIdle()}
   $('mgo').onclick=async()=>{
     if(MC.run)return;
-    const gs=makeGames(+$('mcnt').value);
-    mcRes=[];renderMres();
-    $('mgo').disabled=true;$('mskip').hidden=false;
-    try{await mcRun(gs,gi=>{mcRes.push(gs[gi]);renderMres()})}
+    const want=Math.min(+$('mcnt').value,5-TL.length);
+    if(want<=0){$('mstat').textContent='용지가 가득 찼습니다. 비우거나 줄을 눌러 빼 주세요.';return}
+    const gs=makeGames(want+5).filter(g=>tlIdx(g)<0).slice(0,want);
+    $('mgo').disabled=true;$('mskip').hidden=false;$('mstat').textContent='';
+    let added=0;
+    try{await mcRun(gs,gi=>{if(tlIdx(gs[gi])<0&&TL.length<5){TL.push(gs[gi]);added++;renderTL()}})}
     finally{
-      mcRes=gs.slice();renderMres();
+      gs.forEach(g=>{if(tlIdx(g)<0&&TL.length<5){TL.push(g);added++}});renderTL();
       $('mgo').disabled=false;$('mskip').hidden=true;
-      $('mstat').textContent=gs.length+'게임 추첨 완료. 각 번호 줄을 누르면 용지에 담깁니다.';
+      $('mstat').textContent=added+'게임을 용지에 담았습니다.';
       mcIdle();
     }
   };
@@ -650,7 +611,7 @@ async function renderTicket(){
   const amt='W '+(games.length*1000).toLocaleString('en-US');
   x.font='700 24px '+F;x.textAlign='right';x.fillText(amt,436,549);x.textAlign='left';
   fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),53,574,376,'500 19px '+F);
-  $('tkhint').textContent=games.length+'/5게임 담김'+(games.length?'':' · 번호 줄을 눌러 담아 주세요');
+  $('tkhint').textContent=games.length+'/5게임 담김'+(games.length?'':'');
 }
 function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
 const tkToast=t=>{$('tktoast').textContent=t;setTimeout(()=>$('tktoast').textContent='',2500)};
@@ -671,14 +632,14 @@ $('tauto').onclick=()=>{
   const pool=[];
   if(pickCur)pool.push(pickCur);
   if(fortCur)pool.push(fortCur);
-  mcRes.forEach(g=>pool.push(g));cur.forEach(g=>pool.push(g));
+  
   const out=[],has=g=>out.some(x=>gkey(x)===gkey(g));
   for(const g of pool){if(out.length>=5)break;if(!has(g))out.push(g)}
   if(out.length<5)for(const g of makeGames(8)){if(out.length>=5)break;if(!has(g))out.push(g)}
   TL.length=0;out.forEach(g=>TL.push(g));renderTL();
 };
 $('tclr').onclick=()=>{TL.length=0;renderTL()};
-setup();renderPick();renderMres();initMachine();initFortune();renderTL();
+setup();renderPick();initMachine();initFortune();renderTL();
 });
 </script>
 
