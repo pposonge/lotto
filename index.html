@@ -27,9 +27,9 @@ h2{font-size:16px;margin:0}
 .sub{color:var(--muted);font-size:13px;margin:2px 0 0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.balls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.ball{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-num);font-weight:600;font-size:16px;color:#fff;flex:none}
-.ball.sm{width:32px;height:32px;font-size:14px}
+.balls{display:flex;gap:6px;align-items:center;min-width:0}
+.ball{width:38px;height:auto;aspect-ratio:1;flex:0 1 38px;min-width:0;border-radius:50%;display:grid;place-items:center;font-family:var(--f-num);font-weight:600;font-size:16px;color:#fff}
+.ball.sm{width:32px;flex-basis:32px;font-size:14px}
 .ball.y{background:var(--ball-y);color:#2a2200}.ball.b{background:var(--ball-b)}.ball.r{background:var(--ball-r)}.ball.g{background:var(--ball-g)}.ball.n{background:var(--ball-n)}
 .plus{color:var(--muted);font-weight:700}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -55,7 +55,12 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .toast{font-size:13px;color:var(--accent);min-height:1.2em}
 .pickcard{border-color:var(--accent);border-width:2px}
 .pickcard .balls{gap:8px}
-.pickcard .ball{width:46px;height:46px;font-size:19px}
+.pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
+.gl.pr,.game .gl{flex-wrap:nowrap}
+.gl.pr .balls,.game .balls{flex:1 1 auto}
+.add{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 18px/1 var(--f-num);cursor:pointer}
+.add[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.add:disabled{opacity:.35;cursor:default}
 .why{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px;color:var(--muted)}
 .why b{font-family:var(--f-num);color:var(--fg);text-align:right}
 .pickhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -81,7 +86,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 
   <section class="card pickcard" aria-labelledby="h-cpick">
     <div class="pickhead"><h2 id="h-cpick">이번 주 착한로또 픽</h2><span class="tags" id="pickRound"></span></div>
-    <div class="balls pop" id="pickBalls"></div>
+    <div class="gl pr"><button type="button" class="add" id="padd" aria-label="용지에 담기"></button><div class="balls pop" id="pickBalls"></div></div>
     <p class="hint" id="pickSay"></p>
     <div class="why" id="pickWhy"></div>
     <p class="note">이 번호는 회차마다 고정되어 새로고침해도 바뀌지 않습니다. 확신은 재미용이고, 당첨 확률은 다른 조합과 똑같이 8,145,060분의 1입니다.</p>
@@ -101,13 +106,14 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <p class="fmsg" id="fmsg"></p>
       <div class="why" id="fcats"></div>
       <div class="why" id="fwhy"></div>
-      <div class="balls pop" id="fballs"></div>
+      <div class="gl pr"><button type="button" class="add" id="fadd" aria-label="용지에 담기"></button><div class="balls pop" id="fballs"></div></div>
       <p class="note">테두리가 있는 번호가 행운 번호이고, 나머지는 당첨번호 분석으로 채웠습니다. 운세는 재미용이며 당첨 확률과 관계없습니다. 생년월일은 이 기기의 브라우저에만 저장됩니다.</p>
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-pick">
-    <h2 id="h-pick">번호 추천받기</h2>
+  <section class="card" aria-labelledby="h-mc">
+    <h2 id="h-mc">번호 추첨기</h2>
+    <p class="hint">공이 돌아가다가 하나씩 뽑힙니다. 아래에서 분석 방식과 게임 수를 고르고 추첨기를 돌려 보세요.</p>
     <div class="seg" id="strat" role="group" aria-label="분석 방식">
       <button type="button" data-s="balanced" aria-pressed="true">균형형</button>
       <button type="button" data-s="hot" aria-pressed="false">자주 나온 번호</button>
@@ -116,23 +122,11 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     </div>
     <p class="hint" id="stratHint"></p>
     <div class="row">
-      <label for="cnt" class="hint">게임 수</label>
-      <select id="cnt"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
+      <label for="mcnt" class="hint">추첨 게임 수</label>
+      <select id="mcnt"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
       <label class="chk" for="flt"><input type="checkbox" id="flt" checked> 과거 패턴 필터 적용</label>
     </div>
-    <div class="row">
-      <button type="button" class="btn primary" id="go">번호 뽑기</button>
-      <button type="button" class="btn" id="copy">복사</button>
-      <span class="toast" id="toast" role="status"></span>
-    </div>
-    <div id="games"></div>
     <p class="note" id="fltNote"></p>
-  </section>
-
-
-  <section class="card" aria-labelledby="h-mc">
-    <h2 id="h-mc">5게임 한 장 만들기</h2>
-    <p class="hint">A는 착한로또 픽, B는 오늘의 운세, C~E는 추첨기가 뽑습니다. 생년월일을 넣지 않았다면 B도 추첨기 번호로 채웁니다. 추첨기는 위 &quot;번호 추천받기&quot;의 분석 방식과 패턴 필터를 따릅니다.</p>
     <canvas id="mc" class="mc" width="720" height="600" aria-label="로또 추첨기 애니메이션. 누르면 추첨이 시작됩니다"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="mgo">추첨기 돌리기</button>
@@ -142,15 +136,28 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div id="mres"></div>
   </section>
 
+  <section class="card" aria-labelledby="h-pick">
+    <h2 id="h-pick">번호 추천받기</h2>
+    <p class="hint">추첨기 없이 위에서 고른 분석 방식으로 바로 뽑습니다.</p>
+    <div class="row">
+      <label for="cnt" class="hint">게임 수</label>
+      <select id="cnt"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
+      <button type="button" class="btn primary" id="go">번호 뽑기</button>
+      <button type="button" class="btn" id="copy">복사</button>
+      <span class="toast" id="toast" role="status"></span>
+    </div>
+    <div id="games"></div>
+  </section>
+
   <section class="card" aria-labelledby="h-tk">
     <h2 id="h-tk">내 로또 용지</h2>
-    <div class="seg" id="tksrc" role="group" aria-label="용지에 넣을 번호">
-      <button type="button" data-k="combo" aria-pressed="true">한 장 조합</button>
-      <button type="button" data-k="cur" aria-pressed="false">뽑은 번호</button>
-      <button type="button" data-k="pick" aria-pressed="false">착한로또 픽</button>
-      <button type="button" data-k="fort" aria-pressed="false">운세 번호</button>
+    <p class="hint">착한로또 픽, 운세 번호, 추첨기, 추천 번호 어느 줄이든 앞의 + 를 누르면 용지에 담깁니다. 최대 5게임이고, ✓ 를 누르면 뺍니다.</p>
+    <div class="row">
+      <button type="button" class="btn" id="tauto">자동으로 5게임 채우기</button>
+      <button type="button" class="btn" id="tclr">비우기</button>
     </div>
     <p class="hint" id="tkhint"></p>
+    <div id="tlist"></div>
     <canvas id="tk" class="tk" aria-label="로또 용지 미리보기"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="tksave">이미지 저장</button>
@@ -252,7 +259,7 @@ function ok(c){
   const ld={};c.forEach(x=>ld[x%10]=(ld[x%10]||0)+1); if(Math.max(...Object.values(ld))>2)return false;
   return !won.has(c.join('-'));
 }
-let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null, recCur=[];
+let strat='balanced', tab='all', cur=[], pickCur=null, fortCur=null, mcRes=[];
 function makeGames(want){
   const w=weights(strat), useF=$('flt').checked, got=[], keys=new Set();
   let tries=0;
@@ -267,9 +274,9 @@ function generate(){
   const got=cur=makeGames(+$('cnt').value);
   $('games').innerHTML=got.map((c,i)=>{
     const s=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
-    return `<div class="game"><div class="gl"><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
+    return `<div class="game"><div class="gl"><button type="button" class="add" data-g="${c.join(',')}"></button><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
   }).join('');
-  renderTicket();
+  refreshAdd();
 }
 function renderGrid(){
   const arr=tab==='all'?fa:tab==='recent'?fr:gap, norm=tab==='all'?nA:tab==='recent'?nR:mm(gap);
@@ -320,7 +327,7 @@ function renderPick(){
     if(s>bs){bs=s;best=c;}
   }
   const c=best||draw(w);
-  pickCur=c;renderTicket();
+  pickCur=c;$('padd').dataset.g=c.join(',');refreshAdd();
   $('pickRound').textContent=next+'회';
   $('pickBalls').innerHTML=balls(c);
   const sum=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
@@ -398,7 +405,7 @@ function validBd(v){
 }
 function showFortune(bd){
   const f=fortune(bd);
-  fortCur=f.game;renderTicket();
+  fortCur=f.game;$('fadd').dataset.g=f.game.join(',');refreshAdd();
   $('fres').hidden=false;$('fclr').hidden=false;
   $('fhead').textContent=f.today+' · '+f.animal+'띠 · '+f.sign;
   $('fstars').textContent=stars(f.score);
@@ -425,7 +432,7 @@ function initFortune(){
     showFortune(v);
   };
   $('fclr').onclick=()=>{
-    fortCur=null;renderTicket();
+    fortCur=null;
     try{localStorage.removeItem('lotto-bd')}catch(e){}
     $('fres').hidden=true;$('fclr').hidden=true;$('fhint').textContent=HINT0;
   };
@@ -504,34 +511,36 @@ function mcDraw(){
   }
 }
 function mcReturn(){for(const b of MC.balls){if(b.out){b.out=null;b.x=MCX+(Math.random()-.5)*120;b.y=MCY-100+Math.random()*40;b.vx=(Math.random()-.5)*300;b.vy=0}}}
-function mcRun(games){
+function mcRun(games,onGame){
   return new Promise(res=>{
     MC.run=true;MC.skip=false;
     let gi=0,k=0,ph='spin',t=0,last=performance.now();
-    const stat=$('mstat'),say=()=>{stat.textContent='CDE'[gi]+'게임 추첨 중… '+k+'/6'};
+    const stat=$('mstat'),say=()=>{stat.textContent=(gi+1)+'/'+games.length+'게임 추첨 중… 공 '+k+'/6'};
     say();
-    const done=()=>{MC.run=false;cancelAnimationFrame(MC.raf);mcReturn();for(let i=0;i<60;i++)mcStep(1/60,false);mcDraw();res()};
+    const done=()=>{MC.run=false;cancelAnimationFrame(MC.raf);mcReturn();for(let i=0;i<60;i++)mcStep(1/60,0);mcDraw();res()};
     const tick=now=>{
-      if(MC.skip)return done();
-      const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
-      mcStep(dt,ph==='hold'?0:1);
-      for(const b of MC.balls)if(b.out)b.out.t+=dt;
-      if(ph==='spin'&&t>1.1){ph='pick';t=0}
-      else if(ph==='pick'){
-        if(k<6){if(t>=.5){const b=MC.balls[games[gi][k]-1];b.out={t:0,sx:b.x,sy:b.y,k};k++;t=0;say()}}
-        else if(t>1){ph='hold';t=0}
-      }else if(ph==='hold'&&t>1.6){
-        gi++;if(gi>=games.length)return done();
-        mcReturn();k=0;ph='spin';t=0;say();
-      }
-      mcDraw();MC.raf=requestAnimationFrame(tick);
+      try{
+        if(MC.skip)return done();
+        const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
+        mcStep(dt,ph==='hold'?0:1);
+        for(const b of MC.balls)if(b.out)b.out.t+=dt;
+        if(ph==='spin'&&t>.9){ph='pick';t=0}
+        else if(ph==='pick'){
+          if(k<6){if(t>=.45){const b=MC.balls[games[gi][k]-1];b.out={t:0,sx:b.x,sy:b.y,k};k++;t=0;say()}}
+          else if(t>.9){ph='hold';t=0;onGame(gi)}
+        }else if(ph==='hold'&&t>1.2){
+          gi++;if(gi>=games.length)return done();
+          mcReturn();k=0;ph='spin';t=0;say();
+        }
+        mcDraw();MC.raf=requestAnimationFrame(tick);
+      }catch(e){done()}
     };
     mcReturn();MC.raf=requestAnimationFrame(tick);
   });
 }
 MC.idle=false;MC.vis=false;
 function mcIdle(){
-  if(MC.run||MC.idle||!MC.vis||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(MC.run||MC.idle||!MC.vis)return;
   MC.idle=true;let last=performance.now();
   const f=now=>{
     if(MC.run||!MC.vis){MC.idle=false;return}
@@ -541,34 +550,56 @@ function mcIdle(){
   requestAnimationFrame(f);
 }
 function renderMres(){
-  $('mres').innerHTML=recCur.slice(0,3).map((c,i)=>`<div class="game"><div class="gl"><span class="lbl">${'CDE'[i]}</span><div class="balls">${balls(c)}</div></div></div>`).join('');
+  $('mres').innerHTML=mcRes.map((c,i)=>`<div class="game"><div class="gl"><button type="button" class="add" data-g="${c.join(',')}"></button><span class="lbl">${i+1}</span><div class="balls pop">${balls(c)}</div></div></div>`).join('');
+  refreshAdd();
 }
 function initMachine(){
-  mcInit();for(let i=0;i<240;i++)mcStep(1/60,false);mcDraw();
+  mcInit();for(let i=0;i<240;i++)mcStep(1/60,0);mcDraw();
   $('mskip').onclick=()=>{MC.skip=true};
   $('mc').style.cursor='pointer';$('mc').onclick=()=>$('mgo').click();
-  new IntersectionObserver(es=>{MC.vis=es[0].isIntersecting;if(MC.vis)mcIdle()}).observe($('mc'));
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{MC.vis=es[0].isIntersecting;if(MC.vis)mcIdle()}).observe($('mc'));
+  else{MC.vis=true;mcIdle()}
   $('mgo').onclick=async()=>{
     if(MC.run)return;
-    const gs=makeGames(4);
-    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
-      $('mgo').disabled=true;$('mskip').hidden=false;
-      await mcRun(gs.slice(0,3));
-      $('mskip').hidden=true;$('mgo').disabled=false;
+    const gs=makeGames(+$('mcnt').value);
+    mcRes=[];renderMres();
+    $('mgo').disabled=true;$('mskip').hidden=false;
+    try{await mcRun(gs,gi=>{mcRes.push(gs[gi]);renderMres()})}
+    finally{
+      mcRes=gs.slice();renderMres();
+      $('mgo').disabled=false;$('mskip').hidden=true;
+      $('mstat').textContent=gs.length+'게임 추첨 완료. 각 줄 앞의 + 를 누르면 용지에 담깁니다.';
+      mcIdle();
     }
-    recCur=gs;renderMres();renderTicket();
-    $('mstat').textContent='추첨 완료. 아래 용지에 찍혔습니다.';
-    mcIdle();
   };
 }
 
 // ---- 로또 용지 ----
 const TK={img:null,src:'combo',n:0};
 const tkReady=new Promise(res=>{const i=new Image();i.onload=()=>{TK.img=i;res()};i.onerror=res;i.src='ticket.png'});
-const TKHINT={cur:'위에서 뽑은 번호(최대 5게임)가 A~E에 찍힙니다.',pick:'이번 주 착한로또 픽 1게임이 A에 찍힙니다.',fort:'오늘의 운세 번호 1게임이 A에 찍힙니다. 운세 보기를 먼저 눌러 주세요.'};
-function comboGames(){return [pickCur,fortCur||recCur[3]||null,recCur[0],recCur[1],recCur[2]].filter(Boolean)}
-function comboHint(){return 'A 착한로또 픽 · B '+(fortCur?'오늘의 운세':'추첨기 번호(생년월일 미입력)')+' · C~E 추첨기'+(recCur.length?'':' (추첨기를 돌려 주세요)')}
-function tkGames(){return TK.src==='combo'?comboGames():TK.src==='pick'?(pickCur?[pickCur]:[]):TK.src==='fort'?(fortCur?[fortCur]:[]):cur}
+const TL=[];
+const gkey=g=>g.join(',');
+const tlIdx=g=>TL.findIndex(x=>gkey(x)===gkey(g));
+function tkGames(){return TL}
+function refreshAdd(){
+  document.querySelectorAll('.add').forEach(b=>{
+    const has=!!b.dataset.g&&tlIdx(b.dataset.g.split(',').map(Number))>=0;
+    b.textContent=has?'✓':'+';b.setAttribute('aria-pressed',has?'true':'false');
+    const t=has?'용지에서 빼기':'용지에 담기';b.setAttribute('aria-label',t);b.title=t;b.disabled=!b.dataset.g;
+  });
+}
+function renderTL(){
+  $('tlist').innerHTML=TL.map((g,i)=>`<div class="game"><div class="gl"><button type="button" class="add" data-g="${gkey(g)}"></button><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${balls(g,'sm')}</div></div></div>`).join('');
+  refreshAdd();renderTicket();
+}
+function tlToggle(g){
+  const i=tlIdx(g);
+  if(i>=0)TL.splice(i,1);
+  else if(TL.length>=5){tkToast('용지는 5게임까지 담을 수 있습니다');return}
+  else TL.push(g);
+  renderTL();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.add');if(!b||!b.dataset.g)return;tlToggle(b.dataset.g.split(',').map(Number))});
 const wd=['일','월','화','수','목','금','토'];
 const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' ('+wd[d.getUTCDay()]+')';
 async function renderTicket(){
@@ -610,11 +641,9 @@ async function renderTicket(){
   const amt='W '+(games.length*1000).toLocaleString('en-US');
   x.font='700 24px '+F;x.textAlign='right';x.fillText(amt,436,549);x.textAlign='left';
   fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),53,574,376,'500 19px '+F);
-  $('tkhint').textContent=TK.src==='combo'?comboHint():games.length?TKHINT[TK.src]:(TK.src==='cur'?'먼저 "번호 뽑기"를 눌러 주세요.':TKHINT[TK.src]);
+  $('tkhint').textContent=games.length+'/5게임 담김'+(games.length?'':' · 조합 앞의 + 를 눌러 담아 주세요');
 }
 function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
-$('tksrc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TK.src=b.dataset.k;
-  [...$('tksrc').children].forEach(y=>y.setAttribute('aria-pressed',y===b));renderTicket();});
 const tkToast=t=>{$('tktoast').textContent=t;setTimeout(()=>$('tktoast').textContent='',2500)};
 $('tksave').onclick=async()=>{
   const b=await tkBlob();if(!b){tkToast('저장하지 못했습니다');return}
@@ -629,7 +658,18 @@ $('tkshare').onclick=async()=>{
     else tkToast('이 기기는 공유를 지원하지 않습니다. 이미지 저장을 이용해 주세요.');
   }catch(e){}
 };
-setup();renderPick();recCur=makeGames(4);renderMres();initMachine();initFortune();renderTicket();
+$('tauto').onclick=()=>{
+  const pool=[];
+  if(pickCur)pool.push(pickCur);
+  if(fortCur)pool.push(fortCur);
+  mcRes.forEach(g=>pool.push(g));cur.forEach(g=>pool.push(g));
+  const out=[],has=g=>out.some(x=>gkey(x)===gkey(g));
+  for(const g of pool){if(out.length>=5)break;if(!has(g))out.push(g)}
+  if(out.length<5)for(const g of makeGames(8)){if(out.length>=5)break;if(!has(g))out.push(g)}
+  TL.length=0;out.forEach(g=>TL.push(g));renderTL();
+};
+$('tclr').onclick=()=>{TL.length=0;renderTL()};
+setup();renderPick();renderMres();initMachine();initFortune();renderTL();
 });
 </script>
 
