@@ -58,10 +58,13 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
 .gl.pr,.game .gl{flex-wrap:nowrap}
 .gl.pr .balls,.game .balls{flex:1 1 auto}
-.pickable{border-radius:8px;outline:2px solid transparent;outline-offset:4px}
+.pickable{border-radius:10px;outline:2px solid transparent;outline-offset:-2px}
+.game.pickable{padding:10px 8px;border-top-color:transparent}
+.game.pickable+.game.pickable{margin-top:2px}
+.gl.pr.pickable{padding:8px}
 .pickable[data-g]{cursor:pointer}
 .pickable[data-g]:hover{outline-color:var(--line)}
-.pickable.on{outline-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.pickable.on{outline-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 .pickable[data-g]:focus-visible{outline-color:var(--accent)}
 #fres{display:flex;flex-direction:column;gap:14px;min-width:0}
 .why{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px;color:var(--muted)}
