@@ -80,7 +80,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
   </section>
 
   <section class="card pickcard" aria-labelledby="h-cpick">
-    <div class="pickhead"><h2 id="h-cpick">이번 주 클로드 픽</h2><span class="tags" id="pickRound"></span></div>
+    <div class="pickhead"><h2 id="h-cpick">이번 주 착한로또 픽</h2><span class="tags" id="pickRound"></span></div>
     <div class="balls pop" id="pickBalls"></div>
     <p class="hint" id="pickSay"></p>
     <div class="why" id="pickWhy"></div>
@@ -132,8 +132,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 
   <section class="card" aria-labelledby="h-mc">
     <h2 id="h-mc">5게임 한 장 만들기</h2>
-    <p class="hint">A는 클로드 픽, B는 오늘의 운세, C~E는 추첨기가 뽑습니다. 생년월일을 넣지 않았다면 B도 추첨기 번호로 채웁니다. 추첨기는 위 &quot;번호 추천받기&quot;의 분석 방식과 패턴 필터를 따릅니다.</p>
-    <canvas id="mc" class="mc" width="720" height="600" aria-label="로또 추첨기 애니메이션"></canvas>
+    <p class="hint">A는 착한로또 픽, B는 오늘의 운세, C~E는 추첨기가 뽑습니다. 생년월일을 넣지 않았다면 B도 추첨기 번호로 채웁니다. 추첨기는 위 &quot;번호 추천받기&quot;의 분석 방식과 패턴 필터를 따릅니다.</p>
+    <canvas id="mc" class="mc" width="720" height="600" aria-label="로또 추첨기 애니메이션. 누르면 추첨이 시작됩니다"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="mgo">추첨기 돌리기</button>
       <button type="button" class="btn" id="mskip" hidden>건너뛰기</button>
@@ -147,7 +147,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div class="seg" id="tksrc" role="group" aria-label="용지에 넣을 번호">
       <button type="button" data-k="combo" aria-pressed="true">한 장 조합</button>
       <button type="button" data-k="cur" aria-pressed="false">뽑은 번호</button>
-      <button type="button" data-k="pick" aria-pressed="false">클로드 픽</button>
+      <button type="button" data-k="pick" aria-pressed="false">착한로또 픽</button>
       <button type="button" data-k="fort" aria-pressed="false">운세 번호</button>
     </div>
     <p class="hint" id="tkhint"></p>
@@ -443,14 +443,15 @@ function mcInit(){
     MC.balls.push({n,x:MCX+Math.cos(a)*rr,y:MCY+Math.sin(a)*rr,vx:0,vy:0,out:null});}
 }
 function mcStep(dt,spin){
+  const S=+spin||0;
   const B=MC.balls;
   for(const b of B){
     if(b.out)continue;
     b.vy+=900*dt;
-    if(spin){
+    if(S){
       const dx=b.x-MCX,dy=b.y-MCY,d=Math.hypot(dx,dy)||1;
-      b.vx+=(-dy/d)*800*dt;b.vy+=(dx/d)*800*dt;
-      if(b.y>MCY+30)b.vy-=1800*dt*Math.random();
+      b.vx+=(-dy/d)*800*S*dt;b.vy+=(dx/d)*800*S*dt;
+      if(b.y>MCY+30)b.vy-=1800*S*dt*Math.random();
     }
     b.x+=b.vx*dt;b.y+=b.vy*dt;
     const dx=b.x-MCX,dy=b.y-MCY,d=Math.hypot(dx,dy);
@@ -496,6 +497,7 @@ function mcDraw(){
   x.lineWidth=3;x.strokeStyle=line;x.beginPath();
   if(x.roundRect)x.roundRect(40,480,640,100,14);else x.rect(40,480,640,100);x.stroke();
   for(let k=0;k<6;k++){x.beginPath();x.arc(slotX(k),SLOTY,BR+9,0,6.283);x.setLineDash([4,5]);x.stroke();x.setLineDash([])}
+  if(!MC.balls.some(b=>b.out)){x.fillStyle=cssv('--muted')||'#888';x.font='500 22px "Noto Sans KR",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(MC.run?'공이 나옵니다…':'추첨기를 돌리면 여기에 번호가 나옵니다',MCX,SLOTY-52)}
   for(const b of MC.balls){
     if(b.out){const [px,py,r]=outPos(b);mcBall(x,b.n,px,py,r)}
     else mcBall(x,b.n,b.x,b.y,BR);
@@ -512,13 +514,13 @@ function mcRun(games){
     const tick=now=>{
       if(MC.skip)return done();
       const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
-      mcStep(dt,ph!=='hold');
+      mcStep(dt,ph==='hold'?0:1);
       for(const b of MC.balls)if(b.out)b.out.t+=dt;
       if(ph==='spin'&&t>1.1){ph='pick';t=0}
       else if(ph==='pick'){
         if(k<6){if(t>=.5){const b=MC.balls[games[gi][k]-1];b.out={t:0,sx:b.x,sy:b.y,k};k++;t=0;say()}}
         else if(t>1){ph='hold';t=0}
-      }else if(ph==='hold'&&t>.9){
+      }else if(ph==='hold'&&t>1.6){
         gi++;if(gi>=games.length)return done();
         mcReturn();k=0;ph='spin';t=0;say();
       }
@@ -527,12 +529,25 @@ function mcRun(games){
     mcReturn();MC.raf=requestAnimationFrame(tick);
   });
 }
+MC.idle=false;MC.vis=false;
+function mcIdle(){
+  if(MC.run||MC.idle||!MC.vis||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  MC.idle=true;let last=performance.now();
+  const f=now=>{
+    if(MC.run||!MC.vis){MC.idle=false;return}
+    const dt=Math.min(.033,(now-last)/1000);last=now;
+    mcStep(dt,.45);mcDraw();requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
 function renderMres(){
   $('mres').innerHTML=recCur.slice(0,3).map((c,i)=>`<div class="game"><div class="gl"><span class="lbl">${'CDE'[i]}</span><div class="balls">${balls(c)}</div></div></div>`).join('');
 }
 function initMachine(){
   mcInit();for(let i=0;i<240;i++)mcStep(1/60,false);mcDraw();
   $('mskip').onclick=()=>{MC.skip=true};
+  $('mc').style.cursor='pointer';$('mc').onclick=()=>$('mgo').click();
+  new IntersectionObserver(es=>{MC.vis=es[0].isIntersecting;if(MC.vis)mcIdle()}).observe($('mc'));
   $('mgo').onclick=async()=>{
     if(MC.run)return;
     const gs=makeGames(4);
@@ -543,15 +558,16 @@ function initMachine(){
     }
     recCur=gs;renderMres();renderTicket();
     $('mstat').textContent='추첨 완료. 아래 용지에 찍혔습니다.';
+    mcIdle();
   };
 }
 
 // ---- 로또 용지 ----
 const TK={img:null,src:'combo',n:0};
 const tkReady=new Promise(res=>{const i=new Image();i.onload=()=>{TK.img=i;res()};i.onerror=res;i.src='ticket.png'});
-const TKHINT={cur:'위에서 뽑은 번호(최대 5게임)가 A~E에 찍힙니다.',pick:'이번 주 클로드 픽 1게임이 A에 찍힙니다.',fort:'오늘의 운세 번호 1게임이 A에 찍힙니다. 운세 보기를 먼저 눌러 주세요.'};
+const TKHINT={cur:'위에서 뽑은 번호(최대 5게임)가 A~E에 찍힙니다.',pick:'이번 주 착한로또 픽 1게임이 A에 찍힙니다.',fort:'오늘의 운세 번호 1게임이 A에 찍힙니다. 운세 보기를 먼저 눌러 주세요.'};
 function comboGames(){return [pickCur,fortCur||recCur[3]||null,recCur[0],recCur[1],recCur[2]].filter(Boolean)}
-function comboHint(){return 'A 클로드 픽 · B '+(fortCur?'오늘의 운세':'추첨기 번호(생년월일 미입력)')+' · C~E 추첨기'+(recCur.length?'':' (추첨기를 돌려 주세요)')}
+function comboHint(){return 'A 착한로또 픽 · B '+(fortCur?'오늘의 운세':'추첨기 번호(생년월일 미입력)')+' · C~E 추첨기'+(recCur.length?'':' (추첨기를 돌려 주세요)')}
 function tkGames(){return TK.src==='combo'?comboGames():TK.src==='pick'?(pickCur?[pickCur]:[]):TK.src==='fort'?(fortCur?[fortCur]:[]):cur}
 const wd=['일','월','화','수','목','금','토'];
 const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' ('+wd[d.getUTCDay()]+')';
