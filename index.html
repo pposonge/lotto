@@ -136,17 +136,16 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <button type="button" class="btn" id="mskip" hidden>건너뛰기</button>
       <span class="hint" id="mstat" role="status"></span>
     </div>
+    <div id="mres"></div>
   </section>
 
   <section class="card" aria-labelledby="h-tk">
     <h2 id="h-tk">내 로또 용지</h2>
-    <p class="hint">담긴 줄을 누르면 뺍니다.</p>
-    <div class="row">
+        <div class="row">
       <button type="button" class="btn" id="tauto">자동으로 5게임 채우기</button>
       <button type="button" class="btn" id="tclr">비우기</button>
     </div>
     <p class="hint" id="tkhint"></p>
-    <div id="tlist"></div>
     <canvas id="tk" class="tk" aria-label="로또 용지 미리보기"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="tksave">이미지 저장</button>
@@ -248,7 +247,7 @@ function ok(c){
   const ld={};c.forEach(x=>ld[x%10]=(ld[x%10]||0)+1); if(Math.max(...Object.values(ld))>2)return false;
   return !won.has(c.join('-'));
 }
-let strat='balanced', tab='all', pickCur=null, fortCur=null;
+let strat='balanced', tab='all', pickCur=null, fortCur=null, mcRes=[];
 function makeGames(want){
   const w=weights(strat), useF=$('flt').checked, got=[], keys=new Set();
   let tries=0;
@@ -520,6 +519,10 @@ function mcIdle(){
   };
   requestAnimationFrame(f);
 }
+function renderMres(){
+  $('mres').innerHTML=mcRes.map((c,i)=>`<div class="game pickable" data-g="${c.join(',')}"><div class="gl"><span class="lbl">${i+1}</span><div class="balls pop">${balls(c)}</div></div></div>`).join('');
+  refreshAdd();
+}
 function initMachine(){
   mcInit();for(let i=0;i<240;i++)mcStep(1/60,0);mcDraw();
   $('mskip').onclick=()=>{MC.skip=true};
@@ -528,16 +531,14 @@ function initMachine(){
   else{MC.vis=true;mcIdle()}
   $('mgo').onclick=async()=>{
     if(MC.run)return;
-    const want=Math.min(+$('mcnt').value,5-TL.length);
-    if(want<=0){$('mstat').textContent='용지가 가득 찼습니다. 비우거나 줄을 눌러 빼 주세요.';return}
-    const gs=makeGames(want+5).filter(g=>tlIdx(g)<0).slice(0,want);
+    const gs=makeGames(+$('mcnt').value);
+    mcRes=[];renderMres();
     $('mgo').disabled=true;$('mskip').hidden=false;$('mstat').textContent='';
-    let added=0;
-    try{await mcRun(gs,gi=>{if(tlIdx(gs[gi])<0&&TL.length<5){TL.push(gs[gi]);added++;renderTL()}})}
+    try{await mcRun(gs,gi=>{mcRes.push(gs[gi]);renderMres()})}
     finally{
-      gs.forEach(g=>{if(tlIdx(g)<0&&TL.length<5){TL.push(g);added++}});renderTL();
+      mcRes=gs.slice();renderMres();
       $('mgo').disabled=false;$('mskip').hidden=true;
-      $('mstat').textContent=added+'게임을 용지에 담았습니다.';
+      $('mstat').textContent=gs.length+'게임 추첨 완료. 쓸 줄을 눌러 담으세요.';
       mcIdle();
     }
   };
@@ -558,7 +559,6 @@ function refreshAdd(){
   });
 }
 function renderTL(){
-  $('tlist').innerHTML=TL.map((g,i)=>`<div class="game pickable" data-g="${gkey(g)}"><div class="gl"><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${balls(g,'sm')}</div></div></div>`).join('');
   refreshAdd();renderTicket();
 }
 function tlToggle(g){
@@ -631,6 +631,7 @@ $('tkshare').onclick=async()=>{
 $('tauto').onclick=()=>{
   const pool=[];
   if(pickCur)pool.push(pickCur);
+  mcRes.forEach(g=>pool.push(g));
   if(fortCur)pool.push(fortCur);
   
   const out=[],has=g=>out.some(x=>gkey(x)===gkey(g));
@@ -639,7 +640,7 @@ $('tauto').onclick=()=>{
   TL.length=0;out.forEach(g=>TL.push(g));renderTL();
 };
 $('tclr').onclick=()=>{TL.length=0;renderTL()};
-setup();renderPick();initMachine();initFortune();renderTL();
+setup();renderPick();renderMres();initMachine();initFortune();renderTL();
 });
 </script>
 
