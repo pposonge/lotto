@@ -58,9 +58,12 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
 .gl.pr,.game .gl{flex-wrap:nowrap}
 .gl.pr .balls,.game .balls{flex:1 1 auto}
-.add{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 18px/1 var(--f-num);cursor:pointer}
-.add[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
-.add:disabled{opacity:.35;cursor:default}
+.pickable{border-radius:8px;outline:2px solid transparent;outline-offset:4px}
+.pickable[data-g]{cursor:pointer}
+.pickable[data-g]:hover{outline-color:var(--line)}
+.pickable.on{outline-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.pickable[data-g]:focus-visible{outline-color:var(--accent)}
+#fres{display:flex;flex-direction:column;gap:14px;min-width:0}
 .why{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px;color:var(--muted)}
 .why b{font-family:var(--f-num);color:var(--fg);text-align:right}
 .pickhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -86,7 +89,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 
   <section class="card pickcard" aria-labelledby="h-cpick">
     <div class="pickhead"><h2 id="h-cpick">이번 주 착한로또 픽</h2><span class="tags" id="pickRound"></span></div>
-    <div class="gl pr"><button type="button" class="add" id="padd" aria-label="용지에 담기"></button><div class="balls pop" id="pickBalls"></div></div>
+    <div class="gl pr pickable" id="padd"><div class="balls pop" id="pickBalls"></div></div>
+    <p class="hint">번호 줄을 누르면 용지에 담깁니다. 다시 누르면 뺍니다.</p>
     <p class="hint" id="pickSay"></p>
     <div class="why" id="pickWhy"></div>
     <p class="note">이 번호는 회차마다 고정되어 새로고침해도 바뀌지 않습니다. 확신은 재미용이고, 당첨 확률은 다른 조합과 똑같이 8,145,060분의 1입니다.</p>
@@ -106,7 +110,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
       <p class="fmsg" id="fmsg"></p>
       <div class="why" id="fcats"></div>
       <div class="why" id="fwhy"></div>
-      <div class="gl pr"><button type="button" class="add" id="fadd" aria-label="용지에 담기"></button><div class="balls pop" id="fballs"></div></div>
+      <div class="gl pr pickable" id="fadd"><div class="balls pop" id="fballs"></div></div>
+      <p class="hint">번호 줄을 누르면 용지에 담깁니다. 다시 누르면 뺍니다.</p>
       <p class="note">테두리가 있는 번호가 행운 번호이고, 나머지는 당첨번호 분석으로 채웠습니다. 운세는 재미용이며 당첨 확률과 관계없습니다. 생년월일은 이 기기의 브라우저에만 저장됩니다.</p>
     </div>
   </section>
@@ -151,7 +156,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 
   <section class="card" aria-labelledby="h-tk">
     <h2 id="h-tk">내 로또 용지</h2>
-    <p class="hint">착한로또 픽, 운세 번호, 추첨기, 추천 번호 어느 줄이든 앞의 + 를 누르면 용지에 담깁니다. 최대 5게임이고, ✓ 를 누르면 뺍니다.</p>
+    <p class="hint">착한로또 픽, 운세 번호, 추첨기, 추천 번호 어느 줄이든 번호 줄을 누르면 용지에 담깁니다. 최대 5게임이고, 다시 누르면 뺍니다. 아래 담긴 줄을 눌러도 뺄 수 있습니다.</p>
     <div class="row">
       <button type="button" class="btn" id="tauto">자동으로 5게임 채우기</button>
       <button type="button" class="btn" id="tclr">비우기</button>
@@ -274,7 +279,7 @@ function generate(){
   const got=cur=makeGames(+$('cnt').value);
   $('games').innerHTML=got.map((c,i)=>{
     const s=c.reduce((a,b)=>a+b,0),o=c.filter(x=>x%2).length;
-    return `<div class="game"><div class="gl"><button type="button" class="add" data-g="${c.join(',')}"></button><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
+    return `<div class="game pickable" data-g="${c.join(',')}"><div class="gl"><span class="lbl">${'ABCDEFGHIJ'[i]}</span><div class="balls pop">${balls(c)}</div></div><div class="tags">합계 ${s} · 홀${o}:짝${6-o} · 저${c.filter(x=>x<=22).length}:고${c.filter(x=>x>22).length}</div></div>`;
   }).join('');
   refreshAdd();
 }
@@ -550,7 +555,7 @@ function mcIdle(){
   requestAnimationFrame(f);
 }
 function renderMres(){
-  $('mres').innerHTML=mcRes.map((c,i)=>`<div class="game"><div class="gl"><button type="button" class="add" data-g="${c.join(',')}"></button><span class="lbl">${i+1}</span><div class="balls pop">${balls(c)}</div></div></div>`).join('');
+  $('mres').innerHTML=mcRes.map((c,i)=>`<div class="game pickable" data-g="${c.join(',')}"><div class="gl"><span class="lbl">${i+1}</span><div class="balls pop">${balls(c)}</div></div></div>`).join('');
   refreshAdd();
 }
 function initMachine(){
@@ -568,7 +573,7 @@ function initMachine(){
     finally{
       mcRes=gs.slice();renderMres();
       $('mgo').disabled=false;$('mskip').hidden=true;
-      $('mstat').textContent=gs.length+'게임 추첨 완료. 각 줄 앞의 + 를 누르면 용지에 담깁니다.';
+      $('mstat').textContent=gs.length+'게임 추첨 완료. 각 번호 줄을 누르면 용지에 담깁니다.';
       mcIdle();
     }
   };
@@ -582,14 +587,14 @@ const gkey=g=>g.join(',');
 const tlIdx=g=>TL.findIndex(x=>gkey(x)===gkey(g));
 function tkGames(){return TL}
 function refreshAdd(){
-  document.querySelectorAll('.add').forEach(b=>{
-    const has=!!b.dataset.g&&tlIdx(b.dataset.g.split(',').map(Number))>=0;
-    b.textContent=has?'✓':'+';b.setAttribute('aria-pressed',has?'true':'false');
-    const t=has?'용지에서 빼기':'용지에 담기';b.setAttribute('aria-label',t);b.title=t;b.disabled=!b.dataset.g;
+  document.querySelectorAll('.pickable').forEach(el=>{
+    const has=!!el.dataset.g&&tlIdx(el.dataset.g.split(',').map(Number))>=0;
+    el.classList.toggle('on',has);
+    if(el.dataset.g){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-pressed',has?'true':'false')}
   });
 }
 function renderTL(){
-  $('tlist').innerHTML=TL.map((g,i)=>`<div class="game"><div class="gl"><button type="button" class="add" data-g="${gkey(g)}"></button><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${balls(g,'sm')}</div></div></div>`).join('');
+  $('tlist').innerHTML=TL.map((g,i)=>`<div class="game pickable" data-g="${gkey(g)}"><div class="gl"><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${balls(g,'sm')}</div></div></div>`).join('');
   refreshAdd();renderTicket();
 }
 function tlToggle(g){
@@ -599,7 +604,8 @@ function tlToggle(g){
   else TL.push(g);
   renderTL();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('.add');if(!b||!b.dataset.g)return;tlToggle(b.dataset.g.split(',').map(Number))});
+document.addEventListener('click',e=>{const b=e.target.closest('.pickable[data-g]');if(!b)return;tlToggle(b.dataset.g.split(',').map(Number))});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('.pickable[data-g]');if(!b||e.target!==b)return;e.preventDefault();tlToggle(b.dataset.g.split(',').map(Number))});
 const wd=['일','월','화','수','목','금','토'];
 const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' ('+wd[d.getUTCDay()]+')';
 async function renderTicket(){
@@ -641,7 +647,7 @@ async function renderTicket(){
   const amt='W '+(games.length*1000).toLocaleString('en-US');
   x.font='700 24px '+F;x.textAlign='right';x.fillText(amt,436,549);x.textAlign='left';
   fit([0,1,2,3,4,5].map(()=>dg(4)).join(' '),53,574,376,'500 19px '+F);
-  $('tkhint').textContent=games.length+'/5게임 담김'+(games.length?'':' · 조합 앞의 + 를 눌러 담아 주세요');
+  $('tkhint').textContent=games.length+'/5게임 담김'+(games.length?'':' · 번호 줄을 눌러 담아 주세요');
 }
 function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
 const tkToast=t=>{$('tktoast').textContent=t;setTimeout(()=>$('tktoast').textContent='',2500)};
