@@ -392,20 +392,19 @@ function showFortune(bd){
 }
 function initFortune(){
   $('bd').max=todayKST();
-  const HINT0=$('fhint').textContent;
   let saved='';try{saved=localStorage.getItem('lotto-bd')||''}catch(e){}
   if(validBd(saved)){$('bd').value=saved;showFortune(saved)}
   $('fgo').onclick=()=>{
     const v=$('bd').value;
-    if(!validBd(v)){$('fhint').textContent='생년월일을 1900년 이후 오늘 이전 날짜로 입력해 주세요.';return}
-    $('fhint').textContent=HINT0;
+    if(!validBd(v)){$('fhint').textContent='생년월일을 1900년 이후 오늘 이전 날짜로 입력해 주세요.';$('fhint').hidden=false;return}
+    $('fhint').textContent='';$('fhint').hidden=true;
     try{localStorage.setItem('lotto-bd',v)}catch(e){}
     showFortune(v);
   };
   $('fclr').onclick=()=>{
     fortCur=null;
     try{localStorage.removeItem('lotto-bd')}catch(e){}
-    $('fres').hidden=true;$('fclr').hidden=true;$('fhint').textContent=HINT0;
+    $('fres').hidden=true;$('fclr').hidden=true;$('fhint').textContent='';$('fhint').hidden=true;
   };
 }
 
