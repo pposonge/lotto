@@ -35,8 +35,9 @@ h2{font-size:16px;margin:0}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.btn,select,input[type=date]{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700;padding-inline:20px}
-:is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:is(button,select,input,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hint{color:var(--muted);font-size:13px;margin:0}
 label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .game{display:flex;flex-direction:column;gap:6px;padding-block:10px;border-top:1px solid var(--line)}
@@ -151,6 +152,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
     <div class="row">
       <button type="button" class="btn primary" id="tksave">이미지 저장</button>
       <button type="button" class="btn" id="tkshare">공유</button>
+      <a class="btn" id="tkbuy" href="https://www.dhlottery.co.kr/lt645/intro" target="_blank" rel="noopener noreferrer">동행복권 구매하기</a>
       <span class="toast" id="tktoast" role="status"></span>
     </div>
     <p class="note">재미로 보는 착한로또입니다.</p>
