@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" id="webfont" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=optional">
 <style>
 /* 레이아웃: 한 칼럼(최대 720px). 최신 회차 → 추천 번호 → 분석표 → 안내 */
 :root{
@@ -99,6 +99,16 @@ html:has(.has-bar){scroll-padding-bottom:80px}
 .guide .gfoot .btn{justify-content:center;text-align:center;padding:4px 6px;font-size:14px;min-height:40px}
 .guide .hint{text-align:center;word-break:keep-all;line-height:1.4}
 #gbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+/* 용지 줄 빼기: 키보드·화면 낭독기용. 초점이 오면 보인다 */
+#tkrows{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#tkrows:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.past .prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.past .prow:first-child{border-top:0}
+.past .balls{flex:1 1 auto;gap:5px;flex-wrap:nowrap}
+.past .ball.miss{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.past .rk{flex:0 0 72px;word-break:keep-all;line-height:1.35;text-align:right;font-size:13px;color:var(--muted)}
+.past .rk.win{color:var(--accent);font-weight:700}
+@media (max-width:359px){.past .ball{width:26px;flex-basis:26px;font-size:12px}.past .prow{gap:5px}.past .rk{flex-basis:66px;font-size:12px}.past .lbl{width:12px}}
 .ball.sk{background:var(--line);color:transparent}
 .sk-t{visibility:hidden}
 .stale{margin:6px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -107,6 +117,7 @@ html:has(.has-bar){scroll-padding-bottom:80px}
 .pickcard .ball{width:46px;flex-basis:46px;font-size:19px}
 .gl.pr,.game .gl{flex-wrap:nowrap}
 .gl.pr .balls,.game .balls{flex:1 1 auto}
+main{display:flex;flex-direction:column;gap:16px;min-width:0}
 .tip{word-break:keep-all;text-wrap:balance;margin:0;padding:0 4px;color:var(--muted);font-size:13.5px;text-align:center}
 .tip span{white-space:nowrap}
 .pickable{border-radius:10px;outline:2px solid var(--line);outline-offset:-2px}
@@ -136,10 +147,21 @@ html:has(.has-bar){scroll-padding-bottom:80px}
     <p class="sub" id="meta"></p>
     <div class="stale" id="stale" role="status" hidden><span id="staleMsg"></span><button type="button" class="btn" id="reload">새로고침</button></div>
   </header>
+  <main>
 
   <section class="card" aria-labelledby="h-last">
-    <h2 id="h-last">최근 당첨번호</h2>
+    <div class="pickhead"><h2 id="h-last">최근 당첨번호</h2><span class="tags" id="lastNote" role="status"></span></div>
     <div class="gl"><span id="lastLabel" class="tags"><span class="sk-t">0000회 0000-00-00</span></span><div class="balls" id="lastBalls" aria-hidden="true"><span class="ball sm sk"></span><span class="ball sm sk"></span><span class="ball sm sk"></span><span class="ball sm sk"></span><span class="ball sm sk"></span><span class="ball sm sk"></span><span class="plus">+</span><span class="ball sm sk"></span></div></div>
+  </section>
+
+  <section class="card past" id="past" aria-labelledby="h-past" hidden>
+    <div class="pickhead"><h2 id="h-past">지난 용지 결과</h2><span class="tags" id="pastNo"></span></div>
+    <div id="pastRows"></div>
+    <p class="hint" id="pastHint" role="status"></p>
+    <div class="row">
+      <button type="button" class="btn" id="pastAgain">이번 주 용지에 다시 담기</button>
+      <button type="button" class="btn" id="pastDel">지우기</button>
+    </div>
   </section>
 
   <p class="tip"><span>아래 번호 줄을 누르면</span> <span><b>내 로또 용지</b>에 담깁니다</span> <span>(최대 5게임)</span></p>
@@ -182,7 +204,7 @@ html:has(.has-bar){scroll-padding-bottom:80px}
       <select id="mcnt"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
       <label class="chk" for="flt"><input type="checkbox" id="flt" checked> 과거 패턴 필터 적용</label>
     </div>
-    <canvas id="mc" class="mc" width="720" height="636" aria-label="로또 추첨기 애니메이션. 누르면 추첨이 시작됩니다"></canvas>
+    <canvas id="mc" class="mc" width="720" height="636" role="img" aria-label="로또 추첨기 애니메이션. 누르면 추첨이 시작됩니다"></canvas>
     <div class="row">
       <button type="button" class="btn primary" id="mgo">추첨기 돌리기</button>
       <button type="button" class="btn" id="mskip" hidden>건너뛰기</button>
@@ -198,7 +220,8 @@ html:has(.has-bar){scroll-padding-bottom:80px}
       <button type="button" class="btn" id="tclr">비우기</button>
     </div>
     <p class="hint" id="tkhint">0/5게임 담김</p>
-    <canvas id="tk" class="tk" width="1022" height="1354" aria-label="로또 용지 미리보기"></canvas>
+    <canvas id="tk" class="tk" width="1022" height="1354" role="img" aria-label="로또 용지 미리보기"></canvas>
+    <div id="tkrows"></div>
     <div class="row">
       <button type="button" class="btn primary" id="tksave">이미지 저장</button>
       <button type="button" class="btn" id="tkshare">공유</button>
@@ -223,6 +246,7 @@ html:has(.has-bar){scroll-padding-bottom:80px}
     <ul class="facts" id="facts"></ul>
   </section>
 
+  </main>
   <p class="note">로또 6/45는 매 회차 모든 조합의 당첨 확률이 8,145,060분의 1로 같습니다. 과거 기록은 다음 추첨에 영향을 주지 않으므로, 이 페이지의 추천은 재미로만 사용하세요. 데이터 출처: 동행복권 공개 당첨결과(smok95/lotto).</p>
 </div>
 <button type="button" class="bar" id="tkbar" hidden></button>
@@ -235,7 +259,8 @@ const EMB=EMBS.match(/.{7}/g).map((s,i)=>{const a=[...s].map(c=>c.charCodeAt(0)-
 const okEmb=EMBS.length===1248*7&&[...EMBS].reduce((a,c,i)=>(a+c.charCodeAt(0)*(i%251+1))%1000003,0)===410143;
 
 // 추첨은 매주 토요일 20:35(KST). 지금까지 추첨이 끝난 마지막 회차를 달력으로 계산한다.
-const DRAWN=Math.floor((Date.now()-Date.UTC(2002,11,7,11,35))/6048e5)+1;
+const drawnNow=()=>Math.floor((Date.now()-Date.UTC(2002,11,7,11,35))/6048e5)+1;
+const DRAWN=drawnNow();
 const isNo=n=>Number.isInteger(n)&&n>=1&&n<=45;
 const validRow=r=>Array.isArray(r)&&r.length===9&&Number.isInteger(r[0])&&r[0]>=1&&r.slice(2).every(isNo)&&new Set(r.slice(2)).size===7;
 // 외부 데이터는 번호만 쓰고, 1~45 정수 7개가 서로 다를 때만 받아들인다.
@@ -245,6 +270,65 @@ const toRow=j=>{
   if(!validRow(r))return null;
   r[1]=dateOf(r[0]);return r;
 };
+const $=id=>document.getElementById(id);
+const cls=n=>n<=10?'y':n<=20?'b':n<=30?'r':n<=40?'g':'n';
+const balls=(arr,c='')=>arr.map(n=>`<span class="ball ${c} ${cls(n)}">${n}</span>`).join(' ');
+
+// ---- 담은 번호 저장 ----
+// 저장 형식 {r:회차, g:[[6개]…], a:[자동 여부 0/1…]}. 추첨이 끝난 회차의 용지는 PAST로 옮겨 결과를 보여 준다.
+const TLK='lotto-ticket', PTK='lotto-past', ROUND=DRAWN+1;
+const TL=[], AUTO=new Set();
+let PAST=null, tlSaved=true;
+const gkey=g=>g.join(',');
+const tlIdx=g=>TL.findIndex(x=>gkey(x)===gkey(g));
+function parseTicket(t){
+  try{
+    let v=JSON.parse(t);
+    if(Array.isArray(v))v={r:ROUND,g:v,a:[]}; // 예전 형식
+    if(!v||!Number.isInteger(v.r)||v.r<1||!Array.isArray(v.g))return null;
+    const g=[],a=[];
+    v.g.forEach((x,i)=>{
+      if(g.length>=5||!Array.isArray(x)||x.length!==6||!x.every(isNo)||new Set(x).size!==6)return;
+      const c=[...x].sort((p,q)=>p-q);if(g.some(y=>gkey(y)===gkey(c)))return;
+      g.push(c);a.push(Array.isArray(v.a)&&v.a[i]?1:0);
+    });
+    return g.length?{r:v.r,g,a}:null;
+  }catch(e){return null}
+}
+function setTL(t){TL.length=0;AUTO.clear();if(t)t.g.forEach((g,i)=>{TL.push(g);if(t.a[i])AUTO.add(gkey(g))})}
+const snapTL=()=>({r:ROUND,g:TL.slice(),a:TL.map(g=>AUTO.has(gkey(g))?1:0)});
+function saveTL(){
+  try{TL.length?localStorage.setItem(TLK,JSON.stringify(snapTL())):localStorage.removeItem(TLK);tlSaved=true}catch(e){tlSaved=false}
+}
+// 다른 탭에서 바꾼 내용을 먼저 받아 온다. 저장이 막힌 브라우저에서는 화면의 내용을 그대로 쓴다.
+function syncTL(){
+  if(!tlSaved)return;
+  let t;try{t=parseTicket(localStorage.getItem(TLK))}catch(e){return}
+  if(!t||t.r===ROUND)setTL(t);
+}
+function initTL(){
+  try{
+    PAST=parseTicket(localStorage.getItem(PTK));
+    const t=parseTicket(localStorage.getItem(TLK));
+    if(t&&t.r<ROUND){PAST=t;localStorage.setItem(PTK,JSON.stringify(t));localStorage.removeItem(TLK)}
+    else if(t&&t.r===ROUND){setTL(t);saveTL()}
+    if(PAST&&PAST.r>=ROUND)PAST=null;
+  }catch(e){}
+}
+// 결과를 알기 전에는 번호만 보여 준다. res는 당첨번호 {n:[6개], b:보너스}.
+function renderPast(res,wait){
+  $('past').hidden=!PAST;if(!PAST)return;
+  $('pastNo').textContent=PAST.r+'회';
+  let win=0;
+  $('pastRows').innerHTML=PAST.g.map((g,i)=>{
+    const hit=res?g.filter(n=>res.n.includes(n)).length:0, bonus=!!res&&hit===5&&g.includes(res.b);
+    const rank=hit===6?1:bonus?2:hit===5?3:hit===4?4:hit===3?5:0;if(rank)win++;
+    const bs=g.map(n=>{const on=!res||res.n.includes(n)||(bonus&&n===res.b);return `<span class="ball sm ${on?cls(n):'miss'}">${n}</span>`}).join('');
+    return `<div class="prow"><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${bs}</div><span class="rk${rank?' win':''}">${res?(rank?`${hit}개${bonus?'+보너스':''} · ${rank}등`:`${hit}개 일치`):''}</span></div>`}).join('');
+  $('pastHint').textContent=!res?(wait?'당첨번호를 확인하고 있습니다.':'당첨번호가 아직 올라오지 않았습니다. 나중에 다시 확인해 주세요.')
+    :(win?win+'줄이 당첨 번호와 맞습니다. ':'이번에는 맞는 줄이 없습니다. ')+'정확한 결과는 동행복권에서 확인하세요.';
+}
+initTL();renderPast(null,true);
 const NET={state:'done',late:()=>{}};
 async function load(){
   const CK='lotto-draws', rows=okEmb?EMB.slice():[];
@@ -260,6 +344,10 @@ async function load(){
   if(!rows.length){document.getElementById('meta').textContent='당첨번호 데이터를 불러오지 못했습니다. 새로고침해 주세요.';return new Promise(()=>{})}
   const EMB_N=EMB.length;
   try{const c=JSON.parse(localStorage.getItem(CK)||'[]');if(Array.isArray(c))append(c.filter(validRow).map(r=>[r[0],dateOf(r[0]),...r.slice(2)]))}catch(e){}
+  if(rows.length>=DRAWN)return rows;
+  // 매일 자동으로 채워지는 파일에서 한 번에 받고, 그래도 없는 회차만 출처에서 받는다.
+  try{append((await get('draws.json',4000)).map(r=>[r[0],dateOf(r[0]),...r.slice(1)]).filter(validRow))}catch(e){}
+  try{localStorage.setItem(CK,JSON.stringify(rows.slice(EMB_N)))}catch(e){}
   if(rows.length>=DRAWN)return rows;
   const nos=[];for(let n=rows.length+1;n<=DRAWN;n++)nos.push(n);
   const one=async n=>{
@@ -283,9 +371,6 @@ document.getElementById('meta').textContent='\ucd5c\uc2e0 \ud68c\ucc28 \ud655\uc
 load().then(DATA=>{const draws=DATA.map(r=>({no:r[0],date:r[1],n:r.slice(2,8),b:r[8]}));
 const last=draws[draws.length-1], N=draws.length, RECENT=50;
 const NEXT=Math.max(DRAWN,last.no)+1, NEXT_DATE=new Date(dateOf(NEXT)+'T00:00:00Z');
-const $=id=>document.getElementById(id);
-const cls=n=>n<=10?'y':n<=20?'b':n<=30?'r':n<=40?'g':'n';
-const balls=(arr,c='')=>arr.map(n=>`<span class="ball ${c} ${cls(n)}">${n}</span>`).join('');
 
 // ---- 통계 ----
 const fa=Array(46).fill(0), fr=Array(46).fill(0), seen=Array(46).fill(0);
@@ -355,16 +440,14 @@ function renderGrid(){
 }
 function renderStale(){
   const miss=NEXT-1-last.no;
-  $('stale').hidden=!miss;if(!miss)return;
-  const span=(miss>1?(last.no+1)+'~':'')+(NEXT-1)+'회';
-  $('staleMsg').textContent=NET.state==='wait'?span+' 당첨번호를 받는 중입니다.'
-    :NET.state==='ready'?'새 당첨번호를 받았습니다. 새로고침하면 반영됩니다.'
-    :span+' 당첨번호를 아직 받지 못해 '+last.no+'회까지로 분석했습니다.';
-  $('reload').hidden=NET.state==='wait';
+  // 새로고침이 필요할 때만 위쪽 안내를 띄운다. 나머지는 화면이 밀리지 않게 제목 옆에 적는다.
+  $('stale').hidden=!miss||NET.state!=='ready';
+  $('staleMsg').textContent='새 당첨번호를 받았습니다. 새로고침하면 반영됩니다.';
+  $('lastNote').textContent=!miss||NET.state==='ready'?'':(miss>1?(last.no+1)+'~':'')+(NEXT-1)+'회 번호 '+(NET.state==='wait'?'받는 중':'대기 중');
 }
 function setup(){
   const nd=NEXT_DATE;
-  NET.late=renderStale;$('reload').onclick=()=>location.reload();renderStale();
+  NET.late=()=>{renderStale();if(PAST&&!draws[PAST.r-1])renderPast(null,false)};$('reload').onclick=()=>location.reload();renderStale();
   $('meta').textContent=`1~${last.no}회 전체 ${N}개 회차 분석 · 다음 추첨 ${NEXT}회 (${nd.getUTCMonth()+1}/${nd.getUTCDate()})`;
   $('lastLabel').textContent=`${last.no}회 ${last.date}`;
   $('lastBalls').removeAttribute('aria-hidden');$('lastBalls').innerHTML=balls(last.n,'sm')+'<span class="plus">+</span>'+balls([last.b],'sm');
@@ -647,27 +730,15 @@ function initMachine(){
 // ---- 로또 용지 ----
 const TK={img:null,src:'combo',n:0};
 const tkReady=new Promise(res=>{const i=new Image();i.onload=()=>{TK.img=i;res()};i.onerror=res;i.src='ticket.png'});
-const TL=[];
-const gkey=g=>g.join(',');
-const tlIdx=g=>TL.findIndex(x=>gkey(x)===gkey(g));
 function tkGames(){return TL}
 function refreshAdd(){
   document.querySelectorAll('.pickable').forEach(el=>{
     const has=!!el.dataset.g&&tlIdx(el.dataset.g.split(',').map(Number))>=0;
     el.classList.toggle('on',has);
     if(el.dataset.g){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-pressed',has?'true':'false');
-      el.setAttribute('aria-label',el.dataset.g.split(',').join(', ')+' 용지에 담기');
-      el.querySelector('.add').innerHTML=(has?'✓':'+')+'<span class="w">'+(el.classList.contains('pr')?(has?'용지에 담김':'용지에 담기'):(has?'담김':'담기'))+'</span>'}
+            el.querySelector('.add').innerHTML=(has?'✓':'+')+'<span class="w">'+(el.classList.contains('pr')?(has?'용지에 담김':'용지에 담기'):(has?'담김':'담기'))+'</span>';
+      el.setAttribute('aria-label',el.dataset.g.split(',').join(' ')+' '+el.querySelector('.w').textContent)}
   });
-}
-const TLK='lotto-ticket';
-function loadTL(){
-  try{
-    const a=JSON.parse(localStorage.getItem(TLK)||'[]');
-    if(Array.isArray(a))for(const g of a){
-      if(TL.length<5&&Array.isArray(g)&&g.length===6&&g.every(isNo)&&new Set(g).size===6){const c=[...g].sort((x,y)=>x-y);if(tlIdx(c)<0)TL.push(c)}
-    }
-  }catch(e){}
 }
 let tkSeen=false;
 function renderBar(){
@@ -675,10 +746,12 @@ function renderBar(){
   $('tkbar').hidden=!show;$('tkbar').textContent='내 용지 '+TL.length+'/5 · 보기';
   document.body.classList.toggle('has-bar',show);
 }
+const kind=g=>AUTO.has(gkey(g))?'자동':'수동';
+function commitTL(){saveTL();renderTL()}
 function renderTL(){
-  try{TL.length?localStorage.setItem(TLK,JSON.stringify(TL)):localStorage.removeItem(TLK)}catch(e){}
   $('tkhint').textContent=TL.length+'/5게임 담김'+(TL.length?' · 용지에서 줄을 누르면 빠집니다':'');
-  $('tk').setAttribute('aria-label','로또 용지 미리보기. '+(TL.length?TL.map((g,i)=>'ABCDE'[i]+' '+g.join(' ')).join(', '):'담은 번호 없음'));
+  $('tk').setAttribute('aria-label','로또 용지 미리보기. '+(TL.length?TL.map((g,i)=>'ABCDE'[i]+' '+kind(g)+' '+g.join(' ')).join(', '):'담은 번호 없음'));
+  $('tkrows').innerHTML=TL.map((g,i)=>`<button type="button" class="btn" data-i="${i}" aria-label="${'ABCDE'[i]}줄 빼기, ${g.join(' ')}">${'ABCDE'[i]}줄 빼기</button>`).join('');
   refreshAdd();renderBar();renderTicket();renderGuide();
 }
 // ---- 번호 안내 창 ----
@@ -723,17 +796,46 @@ async function openGuide(){
 }
 if('documentPictureInPicture' in window){$('gbox').hidden=false;$('gopen').onclick=openGuide}
 // 바로 지우고, 잠깐 되돌릴 수 있게 한다.
-function tlRemove(change,msg){
-  const old=TL.slice();change();renderTL();
-  tkToast(msg,()=>{TL.length=0;old.forEach(g=>TL.push(g));renderTL();tkToast('되돌렸습니다')});
+function tlRemove(gone,msg){
+  if(roundOver())return;
+  syncTL();
+  const keys=new Set(gone.map(gkey)),old=snapTL();
+  setTL({g:old.g.filter(g=>!keys.has(gkey(g))),a:old.a.filter((_,i)=>!keys.has(gkey(old.g[i])))});
+  const left=TL.map(gkey).join(';');commitTL();
+  tkToast(msg,()=>{
+    if(roundOver())return;
+    syncTL();
+    if(TL.map(gkey).join(';')===left)setTL(old);
+    else old.g.forEach((g,i)=>{if(TL.length<5&&tlIdx(g)<0){TL.push(g);if(old.a[i])AUTO.add(gkey(g))}});
+    commitTL();tkToast('되돌렸습니다');
+  });
 }
 function tlToggle(g){
+  if(roundOver())return;
+  syncTL();
   const i=tlIdx(g);
-  if(i>=0)TL.splice(i,1);
-  else if(TL.length>=5){tkToast('용지가 가득 찼습니다(5게임). 용지에서 뺄 줄을 눌러 주세요.');return}
+  if(i>=0){TL.splice(i,1);AUTO.delete(gkey(g))}
+  else if(TL.length>=5){renderTL();tkToast('용지가 가득 찼습니다(5게임). 용지에서 뺄 줄을 눌러 주세요.');return}
   else TL.push(g);
-  renderTL();
+  commitTL();
 }
+window.addEventListener('storage',e=>{if(e.key===TLK||e.key===null){syncTL();renderTL()}});
+// 켜 둔 사이 추첨이 끝나면 새 회차로 바꾼다. 잃을 내용이 없으면 바로, 있으면 물어본다.
+let overShown=false;
+function roundOver(){
+  if(drawnNow()<=DRAWN)return false;
+  $('stale').hidden=false;$('reload').hidden=false;
+  $('staleMsg').textContent=NEXT+'회 추첨이 끝났습니다. 새로고침하면 다음 회차로 바뀝니다.';
+  tkToast(NEXT+'회 추첨이 끝났습니다',()=>location.reload(),'새로고침');
+  return overShown=true;
+}
+function checkRound(){
+  if(document.hidden||overShown||drawnNow()<=DRAWN)return;
+  if(!MC.run&&!mcRes.length&&!GD.w)location.reload();else roundOver();
+}
+document.addEventListener('visibilitychange',checkRound);
+window.addEventListener('pageshow',e=>{if(e.persisted){syncTL();renderTL();checkRound()}});
+setInterval(checkRound,30000);
 document.addEventListener('click',e=>{const b=e.target.closest('.pickable[data-g]');if(!b)return;tlToggle(b.dataset.g.split(',').map(Number))});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('.pickable[data-g]');if(!b||e.target!==b)return;e.preventDefault();tlToggle(b.dataset.g.split(',').map(Number))});
 const wd=['일','월','화','수','목','금','토'];
@@ -741,7 +843,7 @@ const ymd=(d)=>d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+
 async function renderTicket(){
   const my=++TK.n;await tkReady;
   if(!TK.img)return;
-  try{await Promise.all([document.fonts.load('900 28px "Noto Sans KR"'),document.fonts.load('500 20px "Noto Sans KR"')])}catch(e){}
+  try{await Promise.all([document.fonts.load('900 28px "Noto Sans KR"'),document.fonts.load('700 21px "Noto Sans KR"','제회W0'),document.fonts.load('500 20px "Noto Sans KR"','수미사용발행추첨일월화목금토0')])}catch(e){}
   if(my!==TK.n)return;
   const games=tkGames().slice(0,5), next=NEXT;
   const cv=$('tk'),S=2,x=cv.getContext('2d');cv.width=511*S;cv.height=677*S;
@@ -766,6 +868,7 @@ async function renderTicket(){
       x.fillStyle='#fff';x.fillRect(74,top-4,375,30);x.fillStyle='#000';
       fit('미 사 용',187,base,150,'500 20px '+F);continue;
     }
+    if(!AUTO.has(gkey(g))){x.fillStyle='#fff';x.fillRect(75,top-1,30,26);x.fillStyle='#000';fit('수',80,base,18,'500 21px '+F)}
     g.forEach((n,k)=>{
       const t=String(n).padStart(2,'0');
       x.font='900 29px '+F;x.textAlign='center';
@@ -780,9 +883,9 @@ async function renderTicket(){
 }
 function tkBlob(){return new Promise(res=>$('tk').toBlob(res,'image/png'))}
 let tkTimer=0;
-const tkToast=(t,undo)=>{
+const tkToast=(t,undo,label)=>{
   clearTimeout(tkTimer);
-  $('tkmsg').textContent=t;$('tkundo').hidden=!undo;$('tkundo').onclick=undo||null;$('tktoast').classList.add('show');
+  $('tkmsg').textContent=t;$('tkundo').hidden=!undo;$('tkundo').textContent=label||'되돌리기';$('tkundo').onclick=undo||null;$('tktoast').classList.add('show');
   const hide=()=>{
     if(document.activeElement===$('tkundo')){tkTimer=setTimeout(hide,3000);return}
     $('tkmsg').textContent='';$('tkundo').hidden=true;$('tktoast').classList.remove('show');
@@ -803,7 +906,9 @@ $('tkshare').onclick=async()=>{
   }catch(e){}
 };
 $('tauto').onclick=()=>{
-  if(TL.length>=5){tkToast('이미 5게임이 담겨 있습니다. 새로 채우려면 비우기를 누르세요.');return}
+  if(roundOver())return;
+  syncTL();
+  if(TL.length>=5){renderTL();tkToast('이미 5게임이 담겨 있습니다. 새로 채우려면 비우기를 누르세요.');return}
   const pool=[];
   if(pickCur)pool.push(pickCur);
   mcRes.forEach(g=>pool.push(g));
@@ -813,20 +918,42 @@ $('tauto').onclick=()=>{
   const out=TL.slice(),has=g=>out.some(x=>gkey(x)===gkey(g));
   for(const g of pool){if(out.length>=5)break;if(!has(g))out.push(g)}
   if(out.length<5)for(const g of makeGames(8)){if(out.length>=5)break;if(!has(g))out.push(g)}
-  TL.length=0;out.forEach(g=>TL.push(g));renderTL();
+  out.slice(TL.length).forEach(g=>{TL.push(g);AUTO.add(gkey(g))});commitTL();
 };
 $('tclr').onclick=()=>{
   if(!TL.length){tkToast('담은 줄이 없습니다');return}
-  tlRemove(()=>{TL.length=0},'용지를 비웠습니다');
+  tlRemove(TL.slice(),'용지를 비웠습니다');
 };
 const tkRow=e=>{const r=$('tk').getBoundingClientRect(),i=Math.floor(((e.clientY-r.top)/r.height*677-361)/29);return i>=0&&i<TL.length?i:-1};
-$('tk').onclick=e=>{const i=tkRow(e);if(i>=0)tlRemove(()=>{TL.splice(i,1)},'ABCDE'[i]+'줄을 뺐습니다')};
+$('tk').onclick=e=>{const i=tkRow(e);if(i>=0)tlRemove([TL[i]],'ABCDE'[i]+'줄을 뺐습니다')};
+$('tkrows').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  tlRemove([TL[i]],'ABCDE'[i]+'줄을 뺐습니다');
+  ($('tkrows').children[Math.min(i,TL.length-1)]||$('tauto')).focus();
+};
 $('tk').onmousemove=e=>{$('tk').style.cursor=tkRow(e)>=0?'pointer':''};
 $('tkbar').onclick=()=>{
   $('h-tk').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});$('h-tk').focus({preventScroll:true});
 };
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{tkSeen=es[es.length-1].isIntersecting;renderBar()},{rootMargin:'0px 0px -60px 0px'}).observe($('h-tk').parentElement);
-loadTL();setup();renderPick();renderMres();initMachine();initFortune();renderTL();
+// 글꼴은 화면을 먼저 띄운 뒤 도착하므로, 그림으로 그리는 부분은 다시 그린다.
+if($('webfont').media!=='all')$('webfont').addEventListener('load',()=>{renderTicket();document.fonts.load('500 29px "Noto Sans KR"','추첨기').then(()=>{if(!MC.run)mcDraw()}).catch(()=>{})});
+// ---- 지난 용지 결과 ----
+if(PAST){
+  const w=draws[PAST.r-1];renderPast(w||null,NET.state==='wait');
+  $('pastDel').onclick=()=>{
+    const old=PAST;PAST=null;try{localStorage.removeItem(PTK)}catch(e){}$('past').hidden=true;
+    tkToast('지난 용지를 지웠습니다',()=>{PAST=old;try{localStorage.setItem(PTK,JSON.stringify(old))}catch(e){}renderPast(w||null);tkToast('되돌렸습니다')});
+  };
+  $('pastAgain').onclick=()=>{
+    if(roundOver())return;
+    syncTL();const n=TL.length;
+    PAST.g.forEach(g=>{if(TL.length<5&&tlIdx(g)<0)TL.push(g)});
+    commitTL();const c=TL.length-n;
+    tkToast(c?c+'줄을 담았습니다':TL.length>=5?'용지가 가득 찼습니다(5게임).':'이미 담겨 있습니다');
+  };
+}
+setup();renderPick();renderMres();initMachine();initFortune();renderTL();
 });
 </script>
 
