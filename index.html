@@ -86,6 +86,19 @@ html:has(.has-bar){scroll-padding-bottom:80px}
 .gl.pr .add{min-height:36px;border-radius:18px;padding:4px 14px}
 @media (max-width:599px){.card .gl.pr{flex-wrap:wrap}.card .gl.pr .balls{flex-basis:100%}.card .gl.pr .add{flex:1 1 100%;box-sizing:border-box}}
 @media (max-width:359px){.game .add .w{display:none}.game .balls{gap:4px}.game .gl{gap:6px}.game .ball{font-size:13px}}
+/* 번호 안내 창(항상 위에 뜨는 작은 창) */
+.guide{box-sizing:border-box;height:100vh;min-height:300px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.guide .gtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.guide .gtabs button{min-width:0;min-height:34px;padding:2px;font-weight:700}
+.guide .balls{justify-content:center}
+.guide .ggrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3px}
+.gcell{display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;font-family:var(--f-num);font-size:14px;color:var(--muted)}
+.gcell.y,.gcell.b,.gcell.r,.gcell.g,.gcell.n{border:0;color:#fff;font-weight:600;font-size:18px;box-shadow:0 0 0 2px var(--fg)}
+.gcell.y{background:var(--ball-y);color:#2a2200}.gcell.b{background:var(--ball-b)}.gcell.r{background:var(--ball-r)}.gcell.g{background:var(--ball-g)}.gcell.n{background:var(--ball-n)}
+.guide .gfoot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.guide .gfoot .btn{justify-content:center;text-align:center;padding:4px 6px;font-size:14px;min-height:40px}
+.guide .hint{text-align:center;word-break:keep-all;line-height:1.4}
+#gbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ball.sk{background:var(--line);color:transparent}
 .sk-t{visibility:hidden}
 .stale{margin:6px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -190,6 +203,10 @@ html:has(.has-bar){scroll-padding-bottom:80px}
       <button type="button" class="btn primary" id="tksave">이미지 저장</button>
       <button type="button" class="btn" id="tkshare">공유</button>
       <a class="btn" id="tkbuy" href="https://www.dhlottery.co.kr/lt645/intro" target="_blank" rel="noopener noreferrer" aria-label="동행복권 구매하기"><img src="dhlottery-logo.svg" alt="" width="86" height="18"><span>구매하기</span></a>
+    </div>
+    <div id="gbox" hidden>
+      <button type="button" class="btn" id="gopen">번호 보면서 구매하기</button>
+      <p class="hint">동행복권과 같은 배열의 숫자판이 작은 창으로 떠서, 구매창 위에 계속 보입니다. 이 탭을 닫으면 함께 닫힙니다.</p>
     </div>
     <p class="note">재미로 보는 착한로또입니다. 동행복권과 무관한 비공식 사이트이며, 실제 구매는 동행복권 공식 사이트에서 하세요.</p>
   </section>
@@ -662,8 +679,49 @@ function renderTL(){
   try{TL.length?localStorage.setItem(TLK,JSON.stringify(TL)):localStorage.removeItem(TLK)}catch(e){}
   $('tkhint').textContent=TL.length+'/5게임 담김'+(TL.length?' · 용지에서 줄을 누르면 빠집니다':'');
   $('tk').setAttribute('aria-label','로또 용지 미리보기. '+(TL.length?TL.map((g,i)=>'ABCDE'[i]+' '+g.join(' ')).join(', '):'담은 번호 없음'));
-  refreshAdd();renderBar();renderTicket();
+  refreshAdd();renderBar();renderTicket();renderGuide();
 }
+// ---- 번호 안내 창 ----
+// 번호를 보여 주기만 한다. 동행복권 화면은 읽거나 조작하지 않는다.
+const GD={w:null,i:0,done:new Set()};
+function renderGuide(){
+  if(!GD.w)return;
+  const d=GD.w.document,q=k=>d.getElementById(k),n=TL.length;
+  GD.i=Math.max(0,Math.min(GD.i,n-1));
+  const g=TL[GD.i]||[],end=n>0&&TL.every(x=>GD.done.has(gkey(x)));
+  q('gtabs').innerHTML=TL.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===GD.i}" aria-label="${'ABCDE'[i]} 게임${GD.done.has(gkey(x))?', 입력함':''}">${'ABCDE'[i]}${GD.done.has(gkey(x))?' ✓':''}</button>`).join('');
+  q('gballs').innerHTML=balls(g,'sm');
+  q('ggrid').innerHTML=Array.from({length:45},(_,k)=>`<span class="gcell${g.includes(k+1)?' '+cls(k+1):''}">${k+1}</span>`).join('');
+  q('ghint').textContent=!n?'착한로또에서 번호를 먼저 담아 주세요.':end?'모두 입력했습니다. 번호와 금액을 확인한 뒤 구매하세요.':'색칠된 6개를 누르고 "확인"을 누르세요.';
+  q('gnext').textContent=end?'처음부터 다시':'입력함 · 다음';q('gnext').disabled=!n;
+}
+async function openGuide(){
+  if(!TL.length){tkToast('먼저 번호를 담아 주세요.');return}
+  if(GD.w){GD.w.focus();tkToast('번호 안내 창이 이미 떠 있습니다.');return}
+  let w;
+  try{w=await documentPictureInPicture.requestWindow({width:320,height:480})}
+  catch(e){tkToast('번호 안내 창을 열지 못했습니다. 다시 눌러 주세요.');return}
+  const d=w.document;
+  d.documentElement.lang='ko';d.title='번호 안내';
+  document.querySelectorAll('style,link[rel=stylesheet]').forEach(e=>d.head.append(d.importNode(e,true)));
+  d.body.innerHTML=`<div class="guide"><div class="seg gtabs" id="gtabs" role="group" aria-label="게임 선택"></div>
+    <div class="balls" id="gballs" aria-live="polite"></div><div class="ggrid" id="ggrid" aria-hidden="true"></div>
+    <p class="hint" id="ghint" role="status"></p>
+    <div class="gfoot"><a class="btn" href="${$('tkbuy').href}" target="_blank" rel="noopener noreferrer">동행복권 열기</a><button type="button" class="btn primary" id="gnext"></button></div></div>`;
+  GD.w=w;GD.i=0;GD.done.clear();
+  d.getElementById('gtabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;GD.i=+b.dataset.i;renderGuide();d.querySelector(`#gtabs [data-i="${GD.i}"]`).focus()};
+  d.getElementById('gnext').onclick=()=>{
+    if(TL.every(x=>GD.done.has(gkey(x)))){GD.done.clear();GD.i=0}
+    else{
+      GD.done.add(gkey(TL[GD.i]));
+      for(let k=1;k<=TL.length;k++){const j=(GD.i+k)%TL.length;if(!GD.done.has(gkey(TL[j]))){GD.i=j;break}}
+    }
+    renderGuide();
+  };
+  w.addEventListener('pagehide',()=>{if(GD.w===w)GD.w=null});
+  renderGuide();
+}
+if('documentPictureInPicture' in window){$('gbox').hidden=false;$('gopen').onclick=openGuide}
 // 바로 지우고, 잠깐 되돌릴 수 있게 한다.
 function tlRemove(change,msg){
   const old=TL.slice();change();renderTL();
